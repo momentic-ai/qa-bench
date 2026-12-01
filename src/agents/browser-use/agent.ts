@@ -140,7 +140,7 @@ ${hostedAgentRules({
   }
 
   private async postRun(task: string, workspaceId: string) {
-    // No model or modelParams: Browser Use applies its product default.
+    // Leave modelParams unset so Browser Use applies its default reasoning.
     return z
       .object({ id: z.string().min(1), sessionId: z.string().min(1) })
       .parse(
@@ -148,6 +148,7 @@ ${hostedAgentRules({
           method: "POST",
           body: {
             task,
+            model: "bu-4.0",
             workspaceId,
             outputSchema: z.toJSONSchema(ReportSchema),
             // Fixtures are public E2B hosts; a residential proxy only adds cost and latency.
@@ -461,7 +462,7 @@ export function browserUseAgent(
     // New Browser Use projects allow 10 concurrent browsers.
     concurrency: 5,
     config: {
-      model: "browser-use-default",
+      model: "bu-4.0",
       proxy: "none",
       retrieval: "prompt-restricted",
       ...(options.preventCheating ? { preventCheating: true } : {}),

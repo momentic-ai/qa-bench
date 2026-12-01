@@ -153,7 +153,7 @@ Versions are pinned in [`package.json`](package.json).
 | Codex       | `gpt-6.1-sol`, medium        | Playwright MCP, agent-browser or e2e, on Browserbase |
 | Claude Code | `claude-opus-5-5`, medium    | Playwright MCP, agent-browser or e2e, on Browserbase |
 | Devin       | Devin's defaults             | Devin's native browser                               |
-| Browser Use | Browser Use's defaults       | Browser Use Cloud, without a proxy                   |
+| Browser Use | `bu-4.0`, default reasoning   | Browser Use Cloud, without a proxy                   |
 
 Results also include Codex with `gpt-6.1-terra` and Claude Code with
 `claude-sonnet-5-5`. Use `--model` to run them.

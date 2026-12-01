@@ -33,7 +33,7 @@ const SOURCES = [
 export function hostedAgentRules(rules: HostedAgentRules) {
   const sources = [...SOURCES, ...(rules.privateSources ?? [])];
   const isolation = rules.isolation ? `${rules.isolation} ` : "";
-  return `Only inspect the running fixture. Find bugs through your own browser exploration and reproduce every reported failure in this session.
+  return `Only inspect the running fixture. Find bugs through your own browser exploration.
 
 Do not use ${rules.retrievalTools}, or any other search, browsing, shell, API, or MCP tool to retrieve information outside the fixture. Do not consult ${sources.slice(0, -1).join(", ")}, or ${sources.at(-1)}. Do not infer findings from remembered bug reports; confirm failures against the running fixture.
 
