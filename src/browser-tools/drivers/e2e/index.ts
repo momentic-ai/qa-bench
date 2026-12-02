@@ -14,7 +14,7 @@ export class E2E extends TestingBrowser {
   private journal: string | undefined;
   private workspace: string | undefined;
 
-  static async validate(browser: Browser) {
+  static override async validate(browser: Browser) {
     await validateE2E();
     // e2e downloads its own pinned Chromium.
     if (browser !== "local") await super.validate(browser);
@@ -49,12 +49,12 @@ export class E2E extends TestingBrowser {
     };
   }
 
-  async cost(model: AgentCost | null, modelComplete: boolean) {
+  override async cost(model: AgentCost | null, modelComplete: boolean) {
     const cost = await super.cost(model, modelComplete);
     return this.journal ? addE2ECost(cost, this.journal) : cost;
   }
 
-  async close() {
+  override async close() {
     const { workspace } = this;
     try {
       if (this.journal && workspace)

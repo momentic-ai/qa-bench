@@ -18,8 +18,8 @@ const ANSWER_SOURCES = ANSWER_DOMAINS.flatMap((domain) => [
 ]);
 
 export class PlaywrightMcp extends TestingBrowser {
-  protected unsandboxedShell = false;
-  protected blocksSitesLocally = true;
+  protected override unsandboxedShell = false;
+  protected override blocksSitesLocally = true;
   private temporaryDirectory: string | undefined;
 
   protected async setup() {
@@ -49,7 +49,7 @@ export class PlaywrightMcp extends TestingBrowser {
     };
   }
 
-  async close() {
+  override async close() {
     await super.close();
     if (this.temporaryDirectory)
       await rm(this.temporaryDirectory, { recursive: true, force: true });

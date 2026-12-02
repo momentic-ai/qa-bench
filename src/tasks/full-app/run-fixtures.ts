@@ -9,6 +9,7 @@ import {
 } from "../../evals/report-files";
 import { runAgent } from "../../evals/run-agent";
 import { runWorkers } from "../../evals/run-workers";
+import { AgentSchema } from "../../evals/scores";
 import { FixtureExecution } from "../../fixtures/execution";
 import { BenchmarkSandbox, Fixture } from "../../fixtures/types";
 import { writeJson } from "../../shared/json-file";
@@ -143,6 +144,7 @@ async function runFixture({
     const setup = await resources.provision(fixture, stopAfterMs);
     sandbox = setup.sandbox;
     const url = setup.url;
+    if (fixture.entryPath) url.pathname = fixture.entryPath;
     resources.signal.throwIfAborted();
     const agent = await definition.create(
       {
@@ -159,7 +161,12 @@ async function runFixture({
     );
     let browserTool: Parameters<typeof bugbashBrief>[3];
     if (agentName === "devin-qa") browserTool = "Devin native browser";
-    else if (agentName !== "mo" && !agentName?.startsWith("browser-use"))
+    // Mo and caller-supplied agents bring their own browser tools.
+    else if (
+      AgentSchema.safeParse(agentName).success &&
+      agentName !== "mo" &&
+      !agentName?.startsWith("browser-use")
+    )
       browserTool = agentName?.endsWith("-agent-browser")
         ? "agent-browser"
         : agentName?.endsWith("-e2e")

@@ -89,10 +89,10 @@ export async function validateAgentBrowser() {
 
 export class AgentBrowser extends TestingBrowser {
   // Shared agent-browser sessions must survive disconnects.
-  protected keepAlive = true;
+  protected override keepAlive = true;
   private prepared: Awaited<ReturnType<typeof prepareAgentBrowser>> | undefined;
 
-  static async validate(browser: Browser) {
+  static override async validate(browser: Browser) {
     await validateAgentBrowser();
     await super.validate(browser);
   }
@@ -106,7 +106,7 @@ export class AgentBrowser extends TestingBrowser {
     return { env: this.prepared.env };
   }
 
-  async close() {
+  override async close() {
     try {
       if (this.prepared)
         await closeAgentBrowsers(this.prepared.env, this.artifacts);

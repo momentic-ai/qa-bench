@@ -16,7 +16,7 @@ import { isDeepStrictEqual } from "node:util";
 import { CLAUDE_MODELS, CODEX_MODELS } from "../agents/types";
 import { Fixture } from "../fixtures/types";
 import { DurationSchema } from "./reports";
-import { Agent, reportDirectory } from "./scores";
+import { reportDirectory } from "./scores";
 
 const RUN_ID_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -56,7 +56,7 @@ async function runFolders(fixtureDirectory: string) {
 /** A requested run saved for this fixture, checking current reports before the archive. */
 export async function findRequestedRun(
   reportsDirectory: string,
-  agent: Agent,
+  agent: string,
   fixture: string,
   runIds: readonly string[],
 ): Promise<
@@ -82,7 +82,7 @@ export async function findRequestedRun(
 /** The newest finished run for this fixture, or its folder for older layouts. */
 export async function findLatestRun(
   reportsDirectory: string,
-  agent: Agent,
+  agent: string,
   fixture: string,
 ): Promise<{ reportsDirectory: string; directory: string; runId?: string }> {
   const fixtureDirectory = reportDirectory(agent, fixture, reportsDirectory);
@@ -119,7 +119,7 @@ async function release(directory: string) {
 
 export async function claimReportRun(
   reportsDirectory: string,
-  agent: Agent,
+  agent: string,
   fixture: string,
   runId: string | undefined,
   signal?: AbortSignal,

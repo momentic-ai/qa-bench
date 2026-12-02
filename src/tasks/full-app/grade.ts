@@ -4,14 +4,21 @@ import {
   findLatestRun,
   findRequestedRun,
 } from "../../evals/report-files";
-import { AgentSchema, reportDirectory } from "../../evals/scores";
+import { reportDirectory } from "../../evals/scores";
 import { setupSandboxCleanup } from "../../fixtures/cleanup";
+import { ExtraAgents, selectFullAppAgent } from "./agent";
 import { FullAppGrader } from "./grader";
 import { FullAppOptions } from "./options";
 
-export async function gradeFullAppEval(options: FullAppOptions): Promise<void> {
-  const agent = AgentSchema.parse(options.agent);
-  const fixtures = await selectComparisonFixtures(options.fixtures);
+export async function gradeFullAppEval(
+  options: FullAppOptions,
+  extraAgents: ExtraAgents = {},
+): Promise<void> {
+  const { name: agent, reader } = selectFullAppAgent(options, extraAgents);
+  const fixtures = await selectComparisonFixtures(
+    options.fixtures,
+    options.fixtureRoots,
+  );
   const runs = await Promise.all(
     fixtures.map((fixture) =>
       options.runIds.length
@@ -43,6 +50,7 @@ export async function gradeFullAppEval(options: FullAppOptions): Promise<void> {
     fixtures,
     options.outputDirectory,
     createRunId(),
+    reader,
   );
   const cleanup = setupSandboxCleanup();
   try {

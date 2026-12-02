@@ -60,7 +60,7 @@ export function costPerVerifiedBug(score: {
 export const ScoreSchema = z
   .object({
     fixture: z.string().min(1),
-    agent: AgentSchema,
+    agent: z.string().min(1),
     ground_truth_sha256: z.string(),
     known_invalid_sha256: z.string(),
     judge: z.string(),
@@ -179,7 +179,7 @@ export const REPORTS_DIRECTORY = path.resolve(
 );
 
 export function reportDirectory(
-  agent: Agent,
+  agent: string,
   fixture?: string,
   reportsDirectory = REPORTS_DIRECTORY,
 ) {
@@ -276,7 +276,7 @@ export async function readScores(file: string) {
   return scores;
 }
 
-export function totalScores(scores: Score[], agent: Agent): Score {
+export function totalScores(scores: Score[], agent: string): Score {
   if (scores.length === 0) {
     // Empty selections cannot produce a meaningful total or duration.
     throw new Error(`No saved scores for ${agent}`);

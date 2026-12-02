@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
-import path from "node:path";
 import { z } from "zod";
 
-import { Fixture } from "../fixtures/types";
-import { readDataset } from "./dataset";
+import { Fixture, LabelSource } from "../fixtures/types";
+import { labelFiles, readDataset } from "./dataset";
 import { FindingSchema } from "./reports";
 
 export const SeveritySchema = z.union([
@@ -39,9 +38,19 @@ export const KnownInvalidSchema = z
   .object({ bugs: z.array(KnownInvalidFindingSchema) })
   .strict();
 
-export async function loadGroundTruth(file: string) {
-  const text = await readDataset(file);
-  const parsed = GroundTruthSchema.safeParse(JSON.parse(text));
+// Runs drop label fields they don't use, which other fixture roots may add;
+// validate-labels keeps the strict schemas for fixtures/web/oss.
+const LoadedGroundTruthSchema = z.object({
+  bugs: z.array(z.object(KnownBugSchema.shape)),
+});
+const LoadedKnownInvalidSchema = z.object({
+  bugs: z.array(z.object(KnownInvalidFindingSchema.shape)),
+});
+
+export async function loadGroundTruth(labels: LabelSource) {
+  const text = await readDataset(labels, "ground-truth.json");
+  const file = labelFiles(labels, "ground-truth.json").join(", ");
+  const parsed = LoadedGroundTruthSchema.safeParse(JSON.parse(text));
   if (!parsed.success) {
     // Report every missing/invalid weight before refusing to load this fixture.
     const severities = parsed.error.issues.filter(
@@ -58,12 +67,10 @@ export async function loadGroundTruth(file: string) {
   }
   return { text, bugs: parsed.data.bugs };
 }
-export async function loadKnownInvalid(fixtureDirectory: string) {
+export async function loadKnownInvalid(labels: LabelSource) {
   let contents: string;
   try {
-    contents = await readDataset(
-      path.join(fixtureDirectory, "known-invalid.json"),
-    );
+    contents = await readDataset(labels, "known-invalid.json");
   } catch (err) {
     if (!(err instanceof Error && "code" in err && err.code === "ENOENT")) {
       // Malformed or unreadable references must fail instead of silently changing grades.
@@ -71,10 +78,10 @@ export async function loadKnownInvalid(fixtureDirectory: string) {
     }
     contents = '{"bugs":[]}\n';
   }
-  const { bugs } = KnownInvalidSchema.parse(JSON.parse(contents));
+  const { bugs } = LoadedKnownInvalidSchema.parse(JSON.parse(contents));
   return { bugs, hash: createHash("sha256").update(contents).digest("hex") };
 }
 
 export function readGroundTruth(fixture: Fixture) {
-  return loadGroundTruth(fixture.groundTruthFile);
+  return loadGroundTruth(fixture.labels);
 }

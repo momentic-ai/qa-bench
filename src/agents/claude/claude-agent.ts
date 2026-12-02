@@ -155,7 +155,7 @@ export class ClaudeAgent extends CodingAgent {
   static skillOwner = ".claude" as const;
   static e2eProvider = "anthropic" as const;
 
-  static async validate() {
+  static override async validate() {
     await promisify(execFile)(CLAUDE_COMMAND, ["--version"]);
   }
 

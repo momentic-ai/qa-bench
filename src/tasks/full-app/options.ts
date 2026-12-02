@@ -1,3 +1,4 @@
+import path from "node:path";
 import { parseArgs } from "node:util";
 
 import {
@@ -15,6 +16,7 @@ import {
 } from "../../evals/execution-options";
 import { parseRunIds } from "../../evals/report-files";
 import { REPORTS_DIRECTORY } from "../../evals/scores";
+import { DEFAULT_FIXTURE_ROOTS, FixtureRoots } from "../../fixtures/catalog";
 
 export const DEFAULT_TIME_LIMIT_MS = 120 * 60_000;
 
@@ -23,6 +25,7 @@ export type FullAppOptions = {
   gradeOnly?: boolean;
   runIds: string[];
   fixtures?: string;
+  fixtureRoots: FixtureRoots;
   concurrency?: number;
   maxConcurrentSubAgents?: number;
   timeLimitMs?: number;
@@ -36,7 +39,17 @@ export type FullAppOptions = {
   recordBugs?: boolean;
 };
 
-export function parseFullAppOptions(args: string[]): FullAppOptions {
+export type FullAppDefaults = {
+  fixtureRoots?: FixtureRoots;
+  outputDirectory?: string;
+};
+
+export function parseFullAppOptions(
+  args: string[],
+  defaults: FullAppDefaults = {},
+  /** Caller-supplied agents, which take the Mo-only options. */
+  extraAgentNames: readonly string[] = [],
+): FullAppOptions {
   const { values } = parseArgs({
     args,
     options: {
@@ -46,6 +59,7 @@ export function parseFullAppOptions(args: string[]): FullAppOptions {
       effort: { type: "string" },
       model: { type: "string" },
       fixtures: { type: "string" },
+      "fixtures-dir": { type: "string", multiple: true },
       "grade-only": { type: "boolean", default: false },
       "run-id": { type: "string", multiple: true },
       browser: { type: "string" },
@@ -56,6 +70,8 @@ export function parseFullAppOptions(args: string[]): FullAppOptions {
   });
   const { concurrency, timeLimitMs, outputDirectory } =
     parseExecutionOptions(values);
+  const moOptionsAgent =
+    values.agent === "mo" || extraAgentNames.includes(values.agent ?? "");
   let maxConcurrentSubAgents: number | undefined;
   if (values["max-concurrent-sub-agents"] !== undefined) {
     maxConcurrentSubAgents = Number(values["max-concurrent-sub-agents"]);
@@ -67,9 +83,9 @@ export function parseFullAppOptions(args: string[]): FullAppOptions {
         "--max-concurrent-sub-agents must be a positive integer.",
       );
     }
-    if (values.agent !== "mo") {
+    if (!moOptionsAgent) {
       throw new Error(
-        "--max-concurrent-sub-agents is supported only with --agent mo; other agents have separate browser capacity limits.",
+        "--max-concurrent-sub-agents is supported only with Mo agents; other agents have separate browser capacity limits.",
       );
     }
   }
@@ -77,8 +93,8 @@ export function parseFullAppOptions(args: string[]): FullAppOptions {
   if (values.effort !== undefined) {
     if (!MO_EFFORTS.includes(values.effort as MoEffort))
       throw new Error(`--effort must be one of ${MO_EFFORTS.join(", ")}.`);
-    if (values.agent !== "mo")
-      throw new Error("--effort is supported only with --agent mo.");
+    if (!moOptionsAgent)
+      throw new Error("--effort is supported only with Mo agents.");
     effort = values.effort as MoEffort;
   }
   let codexModel: CodexModel | undefined;
@@ -130,6 +146,9 @@ export function parseFullAppOptions(args: string[]): FullAppOptions {
     agent: values.agent,
     browser: parseBrowser(values.agent, values.browser),
     fixtures: values.fixtures,
+    fixtureRoots: values["fixtures-dir"]
+      ? [...new Set(values["fixtures-dir"].map((dir) => path.resolve(dir)))]
+      : (defaults.fixtureRoots ?? DEFAULT_FIXTURE_ROOTS),
     concurrency,
     maxConcurrentSubAgents,
     timeLimitMs,
@@ -138,7 +157,8 @@ export function parseFullAppOptions(args: string[]): FullAppOptions {
     claudeModel,
     ...(values["prevent-cheating"] ? { preventCheating: true } : {}),
     ...(values["record-bugs"] ? { recordBugs: true } : {}),
-    outputDirectory: outputDirectory ?? REPORTS_DIRECTORY,
+    outputDirectory:
+      outputDirectory ?? defaults.outputDirectory ?? REPORTS_DIRECTORY,
     gradeOnly: values["grade-only"],
     runIds: parseRunIds(values["run-id"]),
   };

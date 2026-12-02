@@ -1,9 +1,10 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
-export const PRODUCT_AREAS_DIRECTORY = "areas";
+import { LabelSource } from "../fixtures/types";
+
 const DatasetSchema = z.object({
   bugs: z.array(z.object({ name: z.string() }).passthrough()),
 });
@@ -16,21 +17,19 @@ function asCases(bug: Record<string, unknown>) {
   return { ...bug, reproSteps: [steps] };
 }
 
-export async function readDataset(file: string): Promise<string> {
-  const areas = path.join(path.dirname(file), PRODUCT_AREAS_DIRECTORY);
-  let entries;
-  try {
-    entries = await readdir(areas, { withFileTypes: true });
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return readFile(file, "utf8");
-    throw error;
-  }
-  const files = entries
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => path.join(areas, entry.name, path.basename(file)))
-    .sort();
-  if (!files.length) throw new Error(`No area datasets found in ${areas}.`);
+export function labelFiles(labels: LabelSource, filename: string) {
+  if ("directory" in labels) return [path.join(labels.directory, filename)];
+  return labels.areas.map((area) => path.join(area, filename));
+}
+
+/** Reads a label file from a fixture's folder, or combines it across the fixture's areas. */
+export async function readDataset(
+  labels: LabelSource,
+  filename: string,
+): Promise<string> {
+  const files = labelFiles(labels, filename);
+  if ("directory" in labels) return readFile(files[0], "utf8");
+  if (!files.length) throw new Error(`No area datasets found for ${filename}.`);
   const datasets = await Promise.all(
     files.map(async (areaFile) => {
       try {
@@ -48,7 +47,9 @@ export async function readDataset(file: string): Promise<string> {
   for (const bug of datasets.flat().map(asCases)) {
     const previous = combined.get(bug.name as string);
     if (previous && !isDeepStrictEqual(previous, bug)) {
-      throw new Error(`Conflicting labels for ${bug.name} in ${file}.`);
+      throw new Error(
+        `Conflicting labels for ${bug.name} in ${files.join(", ")}.`,
+      );
     }
     combined.set(bug.name as string, bug as (typeof datasets)[number][number]);
   }

@@ -1,24 +1,30 @@
 import { selectComparisonFixtures } from "../../evals/fixture-selection";
 import { createRunId } from "../../evals/report-files";
-import { AgentSchema } from "../../evals/scores";
-import { createFullAppAgent } from "./agent";
+import { ExtraAgents, selectFullAppAgent } from "./agent";
 import { FullAppGrader } from "./grader";
 import { FullAppOptions } from "./options";
 import { runFullAppFixtures } from "./run-fixtures";
 
-export async function runFullAppEval(options: FullAppOptions): Promise<void> {
-  const agent = AgentSchema.parse(options.agent);
-  const fixtures = await selectComparisonFixtures(options.fixtures);
+export async function runFullAppEval(
+  options: FullAppOptions,
+  extraAgents: ExtraAgents = {},
+): Promise<void> {
+  const agent = selectFullAppAgent(options, extraAgents);
+  const fixtures = await selectComparisonFixtures(
+    options.fixtures,
+    options.fixtureRoots,
+  );
   const runId = createRunId();
   const grader = new FullAppGrader(
-    agent,
+    agent.name,
     fixtures,
     options.outputDirectory,
     runId,
+    agent.reader,
   );
   try {
     await runFullAppFixtures({
-      agent: createFullAppAgent(agent, options),
+      agent: await agent.create(),
       options,
       runId,
       fixtures,

@@ -1,11 +1,16 @@
 import { execFile } from "node:child_process";
-import { lstat, readFile, readdir } from "node:fs/promises";
+import { access, lstat, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 
 import { DeploymentLayer, resolveDeployment } from "./deployment";
-import { Fixture, FixtureRecipeSchema, FixtureSchema } from "./types";
+import {
+  Fixture,
+  FixtureRecipeSchema,
+  FixtureSchema,
+  LabelSource,
+} from "./types";
 
 const runCommand = promisify(execFile);
 
@@ -17,12 +22,18 @@ export const OSS_FIXTURES_DIRECTORY = path.join(
   "oss",
 );
 
+/** Fixture directories laid out like fixtures/web/oss. Each app recipe and area belongs to one of them. */
+export type FixtureRoots = readonly string[];
+export const DEFAULT_FIXTURE_ROOTS: FixtureRoots = [OSS_FIXTURES_DIRECTORY];
+
 /** Resolves `<app>`, `oss/<app>` (full-app) and `[oss/]<app>/areas/<area>` to a fixture directory. */
-export async function resolveAppFixture(selection: string) {
+export async function resolveAppFixture(
+  selection: string,
+  roots: FixtureRoots = DEFAULT_FIXTURE_ROOTS,
+) {
   const parts = selection.split("/");
   if (parts[0] !== "oss") parts.unshift("oss");
   const [namespace, basename, variant, area] = parts;
-  const root = OSS_FIXTURES_DIRECTORY;
   const invalidMessage = `Invalid fixture: ${selection}. Use <app>, oss/<app> or oss/<app>/areas/<area>.`;
   if (parts.length > 4 || namespace !== "oss" || !basename) {
     throw new Error(invalidMessage);
@@ -33,9 +44,9 @@ export async function resolveAppFixture(selection: string) {
   if (invalidVariant) {
     throw new Error(invalidMessage);
   }
-  await selectFixtureNames(root, [basename]);
+  await selectFixtureNames(roots, [basename]);
   if (variant === "areas") {
-    const available = await productAreaNames(basename);
+    const available = await productAreaNames(basename, roots);
     if (!available.includes(area)) {
       throw new Error(
         `Unknown product area: ${selection}. Available: ${available.join(", ")}.`,
@@ -43,18 +54,23 @@ export async function resolveAppFixture(selection: string) {
     }
     return {
       name: `${basename}/areas/${area}`,
-      directory: path.join(root, basename, "areas", area),
+      directory: await recipeDirectory(roots, basename, "areas", area),
     };
   }
-  return { name: basename, directory: path.join(root, basename) };
+  return {
+    name: basename,
+    directory: await recipeDirectory(roots, basename),
+  };
 }
 
-export async function selectAppFixtures(requestedNames: string[] = []) {
-  let names = await expandAppFixtureNames(requestedNames);
-  if (!names.length)
-    names = await selectFixtureNames(OSS_FIXTURES_DIRECTORY, []);
+export async function selectAppFixtures(
+  requestedNames: string[] = [],
+  roots: FixtureRoots = DEFAULT_FIXTURE_ROOTS,
+) {
+  let names = await expandAppFixtureNames(requestedNames, roots);
+  if (!names.length) names = await selectFixtureNames(roots, []);
   const fixtures = await Promise.all(
-    [...new Set(names)].map(resolveAppFixture),
+    [...new Set(names)].map((name) => resolveAppFixture(name, roots)),
   );
   const seenNames = new Set<string>();
   return fixtures.filter(({ name }) => {
@@ -64,19 +80,24 @@ export async function selectAppFixtures(requestedNames: string[] = []) {
   });
 }
 
-export async function listAppFixtureNames() {
-  return expandAppFixtureNames(["oss"]);
+export async function listAppFixtureNames(
+  roots: FixtureRoots = DEFAULT_FIXTURE_ROOTS,
+) {
+  return expandAppFixtureNames(["oss"], roots);
 }
 
-export async function expandAppFixtureNames(requestedNames: string[]) {
+export async function expandAppFixtureNames(
+  requestedNames: string[],
+  roots: FixtureRoots = DEFAULT_FIXTURE_ROOTS,
+) {
   const selections = await Promise.all(
     requestedNames.map(async (name) => {
       if (name === "oss-areas") {
-        const apps = await selectFixtureNames(OSS_FIXTURES_DIRECTORY, []);
+        const apps = await selectFixtureNames(roots, []);
         return (
           await Promise.all(
             apps.map(async (app) =>
-              (await productAreaNames(app)).map(
+              (await productAreaNames(app, roots)).map(
                 (area) => `oss/${app}/areas/${area}`,
               ),
             ),
@@ -85,22 +106,21 @@ export async function expandAppFixtureNames(requestedNames: string[]) {
       }
       const areaSelection = /^(?:oss\/)?([\w-]+)\/areas$/.exec(name);
       if (areaSelection) {
-        await selectFixtureNames(OSS_FIXTURES_DIRECTORY, [areaSelection[1]]);
-        return (await productAreaNames(areaSelection[1])).map(
+        await selectFixtureNames(roots, [areaSelection[1]]);
+        return (await productAreaNames(areaSelection[1], roots)).map(
           (area) => `oss/${areaSelection[1]}/areas/${area}`,
         );
       }
-      return name === "oss"
-        ? selectFixtureNames(OSS_FIXTURES_DIRECTORY, [])
-        : [name];
+      return name === "oss" ? selectFixtureNames(roots, []) : [name];
     }),
   );
   return selections.flat();
 }
 
-async function productAreaNames(app: string) {
-  const directory = path.join(OSS_FIXTURES_DIRECTORY, app, "areas");
-  const names = await selectFixtureNames(directory, []).catch((error) => {
+async function productAreaNames(app: string, roots: FixtureRoots) {
+  const names = await listDirectories(
+    roots.map((root) => path.join(root, app, "areas")),
+  ).catch((error) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT")
       return [];
     throw error;
@@ -108,21 +128,81 @@ async function productAreaNames(app: string) {
   return names.filter((name) => name !== "other");
 }
 
+/** An app with areas combines their labels across roots; an area or an app without areas uses its own folder. */
+export async function fixtureLabels(
+  roots: FixtureRoots,
+  name: string,
+  directory: string,
+): Promise<LabelSource> {
+  if (name.includes("/")) return { directory };
+  return (await areaLabels(roots, name)) ?? { directory };
+}
+
+async function areaLabels(roots: FixtureRoots, app: string) {
+  const areas = new Map<string, string>();
+  let found = false;
+  for (const root of roots) {
+    const directory = path.join(root, app, "areas");
+    const entries = await readdir(directory, { withFileTypes: true }).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      },
+    );
+    if (!entries) continue;
+    found = true;
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (areas.has(entry.name))
+        throw new Error(
+          `Area ${entry.name} of ${app} is in more than one fixture directory.`,
+        );
+      areas.set(entry.name, path.join(directory, entry.name));
+    }
+  }
+  if (!found) return undefined;
+  // Sorting by "<area>/" keeps the order of single-root paths, so label hashes stay stable.
+  const sorted = [...areas].sort(([left], [right]) =>
+    `${left}/` < `${right}/` ? -1 : 1,
+  );
+  return { areas: sorted.map(([, directory]) => directory) };
+}
+
+async function recipeDirectory(roots: FixtureRoots, ...segments: string[]) {
+  const directories: string[] = [];
+  for (const root of roots) {
+    const directory = path.join(root, ...segments);
+    if (await exists(path.join(directory, "fixture.json")))
+      directories.push(directory);
+  }
+  if (directories.length !== 1) {
+    throw new Error(
+      `${segments.join("/")} needs fixture.json in exactly one fixture directory; found ${directories.length} in ${roots.join(", ")}.`,
+    );
+  }
+  return directories[0];
+}
+
 export async function selectBenchmarkFixtures({
   requestedNames = [],
   filterFixture,
+  roots = DEFAULT_FIXTURE_ROOTS,
 }: {
   requestedNames?: string[];
-  filterFixture?: (directory: string) => Promise<boolean>;
+  filterFixture?: (selection: {
+    name: string;
+    directory: string;
+  }) => Promise<boolean>;
+  roots?: FixtureRoots;
 } = {}): Promise<Fixture[]> {
-  const selected = await selectAppFixtures(requestedNames);
+  const selected = await selectAppFixtures(requestedNames, roots);
   const fixtures = await Promise.all(
     selected.map(async ({ name, directory }): Promise<Fixture | null> => {
-      if (filterFixture && !(await filterFixture(directory))) {
+      if (filterFixture && !(await filterFixture({ name, directory }))) {
         // Caller-supplied selection policy can omit recipes before they are loaded.
         return null;
       }
-      return loadAppDeployment(name, directory);
+      return loadAppDeployment(name, directory, roots);
     }),
   );
   return fixtures.filter((fixture) => fixture !== null);
@@ -168,32 +248,27 @@ async function readRecipe(
 export async function loadAppDeployment(
   name: string,
   directory: string,
+  roots: FixtureRoots = DEFAULT_FIXTURE_ROOTS,
 ): Promise<Fixture> {
   directory = path.resolve(directory);
   const { manifest, layers } = await readRecipe(directory);
-  let fullAppGroundTruthFile: string | undefined;
-  if (manifest.productArea) {
-    fullAppGroundTruthFile = path.resolve(directory, "../../ground-truth.json");
-  }
+  const [app, , area] = name.split("/");
   return {
     ...manifest,
     type: "full-app",
     name,
     directory,
-    groundTruthFile: path.join(directory, "ground-truth.json"),
-    fullAppGroundTruthFile,
+    labels: await fixtureLabels(roots, name, directory),
+    fullAppLabels: area ? await areaLabels(roots, app) : undefined,
     deployment: resolveDeployment(layers),
   };
 }
 
 export async function selectFixtureNames(
-  root: string,
+  roots: FixtureRoots,
   requestedNames: string[],
 ) {
-  const availableNames = (await readdir(root, { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
+  const availableNames = await listDirectories(roots);
   const unknownNames = requestedNames.filter(
     (name) => !availableNames.includes(name),
   );
@@ -204,6 +279,37 @@ export async function selectFixtureNames(
   }
   if (requestedNames.length) return [...new Set(requestedNames)];
   return availableNames;
+}
+
+/** Sorted subdirectory names across directories; missing ones count as empty unless all are. */
+async function listDirectories(directories: readonly string[]) {
+  const names = new Set<string>();
+  let found = false;
+  for (const directory of directories) {
+    const entries = await readdir(directory, { withFileTypes: true }).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      },
+    );
+    if (!entries) continue;
+    found = true;
+    for (const entry of entries) if (entry.isDirectory()) names.add(entry.name);
+  }
+  if (!found) {
+    throw Object.assign(
+      new Error(`No fixture directory in ${directories.join(", ")}.`),
+      { code: "ENOENT" },
+    );
+  }
+  return [...names].sort();
+}
+
+export async function exists(file: string) {
+  return access(file).then(
+    () => true,
+    () => false,
+  );
 }
 
 export async function discoverDeploymentFiles(directory: string) {

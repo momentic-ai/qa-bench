@@ -64,13 +64,21 @@ export const FixtureDeploymentSchema = z.object({
 export type FixtureDeployment = z.infer<typeof FixtureDeploymentSchema>;
 export type FixtureDeploymentFile = z.infer<typeof deploymentFile>;
 
+/** A fixture's label files: in its own folder, or combined across its app's areas. */
+export const LabelSourceSchema = z.union([
+  z.object({ directory: z.string() }),
+  z.object({ areas: z.array(z.string()) }),
+]);
+export type LabelSource = z.infer<typeof LabelSourceSchema>;
+
 export type Fixture = z.infer<typeof FixtureSchema> & {
   type: "full-app";
   name: string;
   directory: string;
   deployment: FixtureDeployment;
-  groundTruthFile: string;
-  fullAppGroundTruthFile?: string;
+  labels: LabelSource;
+  /** For an area, the whole app's labels, used to grade bugs outside the area. */
+  fullAppLabels?: LabelSource;
 };
 
 export type BenchmarkSandbox = Sandbox;

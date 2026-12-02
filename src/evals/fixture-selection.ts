@@ -1,19 +1,22 @@
-import { readdir } from "node:fs/promises";
+import path from "node:path";
 
 import {
-  OSS_FIXTURES_DIRECTORY,
+  DEFAULT_FIXTURE_ROOTS,
+  FixtureRoots,
+  exists,
   expandAppFixtureNames,
+  fixtureLabels,
   loadAppDeployment,
   resolveAppFixture,
   selectBenchmarkFixtures,
   selectFixtureNames,
 } from "../fixtures/catalog";
 import { Fixture } from "../fixtures/types";
-import { PRODUCT_AREAS_DIRECTORY } from "./dataset";
 import { readGroundTruth } from "./ground-truth";
 
 export async function selectComparisonFixtures(
   selection?: string,
+  roots: FixtureRoots = DEFAULT_FIXTURE_ROOTS,
 ): Promise<Fixture[]> {
   const requestedNames = selection?.split(",").map((name) => name.trim()) ?? [];
   if (requestedNames.some((name) => !name)) {
@@ -21,17 +24,17 @@ export async function selectComparisonFixtures(
   }
   let fixtures: Fixture[];
   if (requestedNames.length) {
-    fixtures = await selectNamedAppFixtures(requestedNames);
+    fixtures = await selectNamedAppFixtures(requestedNames, roots);
   } else {
     // Default evals include only apps with grading references; explicit names must validate them.
     fixtures = await selectBenchmarkFixtures({
       requestedNames,
-      filterFixture: async (directory) => {
-        const entries = await readdir(directory, { withFileTypes: true });
-        return entries.some(
-          (entry) =>
-            (entry.isFile() && entry.name === "ground-truth.json") ||
-            (entry.isDirectory() && entry.name === PRODUCT_AREAS_DIRECTORY),
+      roots,
+      filterFixture: async ({ name, directory }) => {
+        const labels = await fixtureLabels(roots, name, directory);
+        return (
+          "areas" in labels ||
+          exists(path.join(labels.directory, "ground-truth.json"))
         );
       },
     });
@@ -42,9 +45,12 @@ export async function selectComparisonFixtures(
 
 async function selectNamedAppFixtures(
   requestedNames: string[],
+  roots: FixtureRoots,
 ): Promise<Fixture[]> {
-  const availableNames = await selectFixtureNames(OSS_FIXTURES_DIRECTORY, []);
-  const names = [...new Set(await expandAppFixtureNames(requestedNames))];
+  const availableNames = await selectFixtureNames(roots, []);
+  const names = [
+    ...new Set(await expandAppFixtureNames(requestedNames, roots)),
+  ];
   const unknownNames = names.filter(
     (name) => !name.includes("/") && !availableNames.includes(name),
   );
@@ -55,8 +61,8 @@ async function selectNamedAppFixtures(
   }
   const fixtures = await Promise.all(
     names.map(async (selection) => {
-      const { name, directory } = await resolveAppFixture(selection);
-      return loadAppDeployment(name, directory);
+      const { name, directory } = await resolveAppFixture(selection, roots);
+      return loadAppDeployment(name, directory, roots);
     }),
   );
   const seenNames = new Set<string>();

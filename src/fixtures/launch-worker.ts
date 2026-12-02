@@ -3,7 +3,11 @@ import { z } from "zod";
 
 import { sandboxLifetimeMs } from "./e2b";
 import { launchFixture } from "./sandbox";
-import { FixtureDeploymentSchema, FixtureSchema } from "./types";
+import {
+  FixtureDeploymentSchema,
+  FixtureSchema,
+  LabelSourceSchema,
+} from "./types";
 
 const input = z.object({
   sandboxId: z.string(),
@@ -13,8 +17,8 @@ const input = z.object({
     type: z.literal("full-app"),
     name: z.string(),
     directory: z.string(),
-    groundTruthFile: z.string(),
-    fullAppGroundTruthFile: z.string().optional(),
+    labels: LabelSourceSchema,
+    fullAppLabels: LabelSourceSchema.optional(),
     deployment: FixtureDeploymentSchema,
   }),
 });

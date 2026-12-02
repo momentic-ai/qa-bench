@@ -46,6 +46,8 @@ export interface EvalAgent {
   send(message: string, signal: AbortSignal): Promise<void>;
   /** Request parent/child stop; await local persistence needed for collection, not hosted child drain. */
   terminate(): Promise<void>;
+  /** Release resources retained for artifact export. */
+  dispose?(): Promise<void>;
   /** Read/export saved results only. Never invoke a model to produce a report. */
   collectResults(signal: AbortSignal): Promise<AgentResults>;
 }

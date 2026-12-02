@@ -45,7 +45,7 @@ import { GradingPromptRunner } from "./proxy";
 import { OutsideAreaReview, writeReviewArtifacts } from "./review-artifacts";
 
 const root = path.resolve(import.meta.dirname, "../..");
-const RUNNERS: Record<Agent, AgentReportReader> = {
+export const RUNNERS: Record<Agent, AgentReportReader> = {
   mo: moRunner,
   "devin-qa": devinQaRunner,
   // Browser Use saves report.json and cost.json in the Codex runner's format.
@@ -80,15 +80,15 @@ const RUNNERS: Record<Agent, AgentReportReader> = {
 
 export async function gradeFixture(
   fixture: Fixture,
-  agent: Agent,
+  agent: string,
   codex: Codex,
   options: {
     reportsDirectory?: string;
     runId?: string;
-    runner?: AgentReportReader;
+    runner: AgentReportReader;
     signal?: AbortSignal;
     runPrompt?: GradingPromptRunner;
-  } = {},
+  },
 ) {
   options.signal?.throwIfAborted();
   const gradingMethod = options.runPrompt
@@ -96,7 +96,7 @@ export async function gradeFixture(
         .update(`${GRADING_METHOD_SHA256}:openai-compatible-proxy`)
         .digest("hex")
     : GRADING_METHOD_SHA256;
-  const runner = options.runner ?? RUNNERS[agent];
+  const { runner } = options;
   let directory: string;
   if (options.reportsDirectory) {
     directory = path.join(
@@ -113,9 +113,7 @@ export async function gradeFixture(
   await verifyCaseMetadata(directory, fixture);
   const { text: groundTruthFile, bugs: groundTruth } =
     await readGroundTruth(fixture);
-  const knownInvalid = await loadKnownInvalid(
-    path.dirname(fixture.groundTruthFile),
-  );
+  const knownInvalid = await loadKnownInvalid(fixture.labels);
   const report = await runner.getReport(directory);
   const flags = report.flags ?? [];
   const bugs = [...report.bugs, ...flags];
@@ -146,13 +144,9 @@ export async function gradeFixture(
   let outsideGroundTruthHash = "";
   let outsideKnownInvalidHash = "";
   let outsideArea: OutsideAreaReview | undefined;
-  if (fixture.fullAppGroundTruthFile) {
-    const fullGroundTruth = await loadGroundTruth(
-      fixture.fullAppGroundTruthFile,
-    );
-    const fullKnownInvalid = await loadKnownInvalid(
-      path.dirname(fixture.fullAppGroundTruthFile),
-    );
+  if (fixture.fullAppLabels) {
+    const fullGroundTruth = await loadGroundTruth(fixture.fullAppLabels);
+    const fullKnownInvalid = await loadKnownInvalid(fixture.fullAppLabels);
     outsideGroundTruthHash = createHash("sha256")
       .update(fullGroundTruth.text)
       .digest("hex");

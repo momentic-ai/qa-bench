@@ -209,6 +209,11 @@ export async function runAgent({
     clearTimeout(cancellationTimeout);
     removeAbortListener();
     signal.removeEventListener("abort", cancelCollection);
+    try {
+      await agent.dispose?.();
+    } catch (err) {
+      errors.push(err);
+    }
   }
   return {
     results,

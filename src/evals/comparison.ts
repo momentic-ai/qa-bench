@@ -32,7 +32,7 @@ const SUITE_NAME = "OSS bug bash";
 export type LabeledScore = Score & { label: string };
 
 type ScoreGroup = {
-  agent: Agent;
+  agent: string;
   label: string;
   scores: LabeledScore[];
 };
@@ -50,9 +50,13 @@ export function groupScoresByRun(scores: LabeledScore[]) {
   }
   return [...groups.values()].sort(
     (a, b) =>
-      AGENTS.indexOf(a.agent) - AGENTS.indexOf(b.agent) ||
+      agentOrder(a.agent) - agentOrder(b.agent) ||
       a.label.localeCompare(b.label),
   );
+}
+
+function agentOrder(agent: string) {
+  return (AGENTS as readonly string[]).indexOf(agent);
 }
 
 type ComparisonTotal = LabeledScore & {
@@ -72,20 +76,15 @@ export async function loadComparison(
   for (const fixture of fixtures) {
     const { text: groundTruth, bugs } = await readGroundTruth(fixture);
     const hash = createHash("sha256").update(groundTruth).digest("hex");
-    const referenceDirectory = path.dirname(fixture.groundTruthFile);
-    const knownInvalid = await loadKnownInvalid(referenceDirectory);
+    const knownInvalid = await loadKnownInvalid(fixture.labels);
     let outsideGroundTruthHash = "";
     let outsideKnownInvalidHash = "";
-    if (fixture.fullAppGroundTruthFile) {
-      const outsideGroundTruth = await loadGroundTruth(
-        fixture.fullAppGroundTruthFile,
-      );
+    if (fixture.fullAppLabels) {
+      const outsideGroundTruth = await loadGroundTruth(fixture.fullAppLabels);
       outsideGroundTruthHash = createHash("sha256")
         .update(outsideGroundTruth.text)
         .digest("hex");
-      const outsideKnownInvalid = await loadKnownInvalid(
-        path.dirname(fixture.fullAppGroundTruthFile),
-      );
+      const outsideKnownInvalid = await loadKnownInvalid(fixture.fullAppLabels);
       outsideKnownInvalidHash = outsideKnownInvalid.hash;
     }
     for (const agent of agents) {

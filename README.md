@@ -114,6 +114,9 @@ pnpm merge --fixtures saleor/areas/vouchers
 `codex-agent-browser`, `claude-agent-browser`, `codex-e2e`, `claude-e2e`,
 `devin-qa` or `browser-use`. `--fixtures` takes an app
 (`gitea`), all of its areas (`gitea/areas`), one area, or `oss-areas`.
+`--fixtures-dir <dir>`, repeatable, reads fixtures from directories laid out
+like `fixtures/web/oss/` instead. Each app's recipe and each area belong to one
+directory; an app's areas combine across directories.
 
 Each run is graded when it finishes and saved to
 `reports/<agent>/<fixture>/<run-id>/`. `merge` writes `reports/comparison.md`.

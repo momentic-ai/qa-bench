@@ -78,7 +78,7 @@ function loadLabels(name: string, fixture: Fixture) {
       name,
       Promise.all([
         readGroundTruth(fixture),
-        loadKnownInvalid(path.dirname(fixture.groundTruthFile)),
+        loadKnownInvalid(fixture.labels),
       ]).then(([groundTruth, knownInvalid]) => ({
         groundTruth: groundTruth.bugs,
         knownInvalid: knownInvalid.bugs,

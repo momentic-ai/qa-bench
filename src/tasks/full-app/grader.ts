@@ -2,8 +2,9 @@ import { Codex } from "@openai/codex-sdk";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
+import { AgentReportReader } from "../../agents/report-reader";
 import { claimReportRun } from "../../evals/report-files";
-import { Agent, Score, reportDirectory, writeScores } from "../../evals/scores";
+import { Score, reportDirectory, writeScores } from "../../evals/scores";
 import { Fixture } from "../../fixtures/types";
 import { gradeFixture } from "../../grading/grade-fixture";
 import { GradingPromptRunner, createGradingProxy } from "../../grading/proxy";
@@ -15,10 +16,11 @@ export class FullAppGrader {
   private readonly summary: string;
 
   constructor(
-    private readonly agent: Agent,
+    private readonly agent: string,
     private readonly fixtures: Fixture[],
     private readonly reportsDirectory: string,
     summaryId: string,
+    private readonly reader: AgentReportReader,
   ) {
     this.runPrompt = createGradingProxy();
     if (!this.runPrompt && !process.env.OPENAI_API_KEY) {
@@ -47,6 +49,7 @@ export class FullAppGrader {
       const score = await gradeFixture(fixture, this.agent, this.codex, {
         reportsDirectory: run.reportsDirectory,
         runId,
+        runner: this.reader,
         signal,
         runPrompt: this.runPrompt,
       });
