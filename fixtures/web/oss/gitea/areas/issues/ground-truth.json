@@ -316,11 +316,20 @@
       "expected": "After a successful save the dialog either closes and shows the new value, or, if the reload is cancelled, returns to a usable state. Cancelling a time-tracker dialog does not leave unsaved changes behind.",
       "actual": "On an issue where Add time manually was opened and cancelled (or the comment box has a draft), saving an estimate of 90m returns success and stores 1h 30m, then the browser shows a leave-page warning. Choosing to stay leaves the Set estimated time dialog on a loading spinner indefinitely; clicking Save again sends no request and no error appears. After a reload the sidebar shows Estimate: 1h 30m.",
       "reproSteps": [
-        "Open an issue in a repository with time tracking enabled.",
-        "In the sidebar, open Add time manually, type a value such as 1h, and click Cancel.",
-        "Open Set estimated time, enter 90m, and click Save.",
-        "When the browser asks whether to leave the page, choose to stay.",
-        "Observe the dialog stays on its loading spinner and clicking Save again does nothing. Reload and observe the estimate was saved."
+        [
+          "Open an issue in a repository with time tracking enabled.",
+          "In the sidebar, open Add time manually, type a value such as 1h, and click Cancel.",
+          "Open Set estimated time, enter 90m, and click Save.",
+          "When the browser asks whether to leave the page, choose to stay.",
+          "Observe the dialog stays on its loading spinner and clicking Save again does nothing. Reload and observe the estimate was saved."
+        ],
+        [
+          "Open an isolated issue as eval; observed on closed issue #16.",
+          "Choose Time Tracker > Add Time, enter 10 Hours and click Cancel.",
+          "Enter December 31, 2026 in Due Date and click the plus button.",
+          "Cancel the browser's Leave site? Changes you made may not be saved confirmation.",
+          "Wait and inspect the Due Date controls."
+        ]
       ],
       "severity": 3
     },
@@ -1042,10 +1051,18 @@
       "expected": "Adding the label filter should preserve Fuzzy search and keep the labeled matching issue visible.",
       "actual": "Search mode changes to Exact and the list shows No results with zero open issues. Whole-page assertion confirmed no results anywhere on the page.",
       "reproSteps": [
-        "/issues",
-        "Create an open issue titled QA-GLOBAL-ALPHA-1031 in an accessible repository with an existing documentation label.",
-        "Open global Issues, select Fuzzy search mode and submit ALPHA GLOBAL.",
-        "Click the documentation label on the matching issue row."
+        [
+          "/issues",
+          "Create an open issue titled QA-GLOBAL-ALPHA-1031 in an accessible repository with an existing documentation label.",
+          "Open global Issues, select Fuzzy search mode and submit ALPHA GLOBAL.",
+          "Click the documentation label on the matching issue row."
+        ],
+        [
+          "Go to /issues?q=agent12 (three issues match, the search-mode dropdown in the search bar reads \"Exact\")",
+          "Open the search-mode dropdown (left of the magnifier) and choose \"Fuzzy\" — the dropdown now reads \"Fuzzy\", the URL stays /issues?q=agent12",
+          "Click \"Created by you\" (or \"Assigned to you\", or any other entry) in the left filter menu",
+          "Look at the search-mode dropdown: it reads \"Exact\" again, with the query agent12 still in the box, and the address contains type=created_by&q=agent12 but no search-mode parameter"
+        ]
       ],
       "severity": 3
     },
@@ -1189,6 +1206,61 @@
         "Open global Issues as eval and search for selenitecross using Exact.",
         "Click the documentation label on QA-GLOBAL-ALPHA-1031; only the labeled issue remains.",
         "Clear the search text and press Enter."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Searching for an emoji that is in an issue title returns no results",
+      "summary": "The search answers \\\"No results / Try adjusting your search filters\\\" and the counters show 0 Open / 0 Closed. Searching the same title for \\\"probe\\\" (Exact), \\\"café\\\" (Exact), \\\"مرحبا\\\"/Cyrillic text (repo list) all work, so only the 4-byte emoji cannot be found in either the global or the repository search box. (on /issues and /eval/harbor-handbook/issues)",
+      "expected": "The search finds issue #13, whose title contains 🚀, just as it finds it when searching for \\\"probe\\\" or \\\"café\\\" from the same title.",
+      "actual": "The search answers \\\"No results / Try adjusting your search filters\\\" and the counters show 0 Open / 0 Closed. Searching the same title for \\\"probe\\\" (Exact), \\\"café\\\" (Exact), \\\"مرحبا\\\"/Cyrillic text (repo list) all work, so only the 4-byte emoji cannot be found in either the global or the repository search box.",
+      "reproSteps": [
+        "Sign in as eval and open /eval/harbor-handbook/issues/new",
+        "Create an issue titled \"agent15-café über 🚀 search probe\" with body \"Bodyword quinquereme zebra.\"",
+        "Open the issue: its title contains the rocket emoji and is shown on screen (issue #13)",
+        "Go to /issues and type the rocket emoji 🚀 in the \"Search issues...\" box, press Enter (mode Exact)",
+        "The result is \"No results\"; the same happens in the repository list search box at /eval/harbor-handbook/issues with q=🚀"
+      ],
+      "severity": 3
+    },
+    {
+      "name": "At phone width the bulk-action \"Label\" dropdown opens off the left edge, its options are cut off",
+      "summary": "The panel opens with its left edge outside the viewport and its options are clipped: the first option reads \"ar labels\" instead of \"Clear labels\" (the \"C\" and \"Cle\" are off-screen), the label option is cut to \"gent8-this-is-a-deliberately-very-long-label…\", and the \"documentation\" and \"enhancement\" chips lose their left end. The bulk Milestone dropdown next to it opens correctly inside the screen, so the wide label list is what overflows. (on /eval/harbor-handbook/issues)",
+      "expected": "The dropdown opens inside the 390px viewport (right-aligned under its button, or with long label names truncated by an ellipsis), so every option is fully readable and clickable.",
+      "actual": "The panel opens with its left edge outside the viewport and its options are clipped: the first option reads \"ar labels\" instead of \"Clear labels\" (the \"C\" and \"Cle\" are off-screen), the label option is cut to \"gent8-this-is-a-deliberately-very-long-label…\", and the \"documentation\" and \"enhancement\" chips lose their left end. The bulk Milestone dropdown next to it opens correctly inside the screen, so the wide label list is what overflows.",
+      "reproSteps": [
+        "Sign in as eval / momentic-eval-1 and set the browser window to 390 x 844 (phone size)",
+        "Open /eval/harbor-handbook/issues",
+        "Tick the checkbox of any two issues in the list, e.g. #29 \"agent5-clear-milestone-test\", so the bulk action bar (Close / Delete / Label / Milestone / Projects / Assignee) appears",
+        "Click \"Label\" in that bulk action bar",
+        "Look at the left edge of the opened dropdown"
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Add dependency search: typing \"#1\" does not find issue #1, shows unrelated #11 instead",
+      "summary": "With the query \\\"#1\\\" the list shows a single, unrelated entry \\\"#11 agent9-bulk-1\\\" (its title happens to contain a 1); issue #1 is not offered. Typing \\\"1\\\" lists 10 results including \\\"#1 Expand the onboarding checklist\\\", and typing \\\"onboarding\\\" finds it too, so the issue exists and is searchable — only the \\\"#\\\" form, the one the list itself uses to label issues, fails and returns a misleading result. (on /eval/harbor-handbook/issues/4)",
+      "expected": "Typing the issue reference as the dropdown itself displays it (#1) should find issue #1 \\\"Expand the onboarding checklist\\\" in eval/harbor-handbook, as typing 1 or onboarding does.",
+      "actual": "With the query \\\"#1\\\" the list shows a single, unrelated entry \\\"#11 agent9-bulk-1\\\" (its title happens to contain a 1); issue #1 is not offered. Typing \\\"1\\\" lists 10 results including \\\"#1 Expand the onboarding checklist\\\", and typing \\\"onboarding\\\" finds it too, so the issue exists and is searchable — only the \\\"#\\\" form, the one the list itself uses to label issues, fails and returns a misleading result.",
+      "reproSteps": [
+        "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/issues/4",
+        "Scroll down to the right-hand sidebar section \"Dependencies\" (shows \"No dependencies set.\")",
+        "Click the \"Add dependency…\" dropdown and type #1 into its search field",
+        "Read the result list",
+        "For comparison, clear the field and type 1, then type onboarding"
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Double-clicking the bulk \"Close\" button sends a second request that answers 500 with a console error",
+      "summary": "The first POST /issues/status returns 200, the second returns 500 (Internal Server Error) and the console logs \\\"Failed to load resource: 500\\\" plus \\\"Error: Failed to update issues meta\\\". The issue does end up closed with a single \\\"closed this issue\\\" entry. On a second try of the same steps both requests returned 200 and nothing failed, so this is intermittent (1 of 2 attempts). (on /eval/harbor-handbook/issues)",
+      "expected": "A quick second click on the bulk \\\"Close\\\" button is ignored or handled cleanly: the issue is closed once and no request fails.",
+      "actual": "The first POST /issues/status returns 200, the second returns 500 (Internal Server Error) and the console logs \\\"Failed to load resource: 500\\\" plus \\\"Error: Failed to update issues meta\\\". The issue does end up closed with a single \\\"closed this issue\\\" entry. On a second try of the same steps both requests returned 200 and nothing failed, so this is intermittent (1 of 2 attempts).",
+      "reproSteps": [
+        "Sign in as eval and open /eval/harbor-handbook/issues?q=agent10-bulk-b&state=open (my issue \"agent10-bulk-b\" #12, open).",
+        "Tick the checkbox of the row \"agent10-bulk-b\" so the bulk bar with \"Close\" appears.",
+        "Click the bulk button \"Close\" twice as fast as possible.",
+        "Watch the network/console: the second POST to /eval/harbor-handbook/issues/status answers 500 and the console reports \"Failed to update issues meta\"."
       ],
       "severity": 3
     }

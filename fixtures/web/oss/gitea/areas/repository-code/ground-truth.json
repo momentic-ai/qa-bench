@@ -928,10 +928,218 @@
       "expected": "The repeated new-file patch should reject the existing file or indicate there are no new changes, without adding an empty commit.",
       "actual": "A new Apply Patch commit is created whose parent is the original binary-addition commit. Its page displays Diff Content Not Available; a whole-page assertion confirmed no changed files are listed.",
       "reproSteps": [
-        "As eval, create an isolated qa-patch-* branch.",
-        "Generate a Git binary addition patch for a 21-byte file containing NUL bytes and apply it through Apply Patch.",
-        "Reopen Apply Patch on the same branch and paste the identical addition patch again.",
-        "Click Commit Changes and inspect the resulting new commit."
+        [
+          "As eval, create an isolated qa-patch-* branch.",
+          "Generate a Git binary addition patch for a 21-byte file containing NUL bytes and apply it through Apply Patch.",
+          "Reopen Apply Patch on the same branch and paste the identical addition patch again.",
+          "Click Commit Changes and inspect the resulting new commit."
+        ],
+        [
+          "/eval/harbor-handbook",
+          "Retained fixture qa-upload-mo-0720/qa-upload/nested/binary-256.bin; git-generated patch fixture is /tmp/qa-binary.patch. First apply changed 256 bytes to 273 bytes, all verified against Raw content.",
+          "On a disposable branch upload a binary file containing byte values 0 through 255.",
+          "Generate git diff --binary replacing it with reversed bytes plus a binary marker, and apply the patch through Add File > Apply Patch.",
+          "Reopen Apply Patch and submit the exact same patch again with summary QA stale binary patch retry.",
+          "Inspect the resulting commit."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Submitting an empty upload exits the form without validation",
+      "summary": "Clicking Commit Changes with no files selected closes the upload form and returns to the branch Code page without creating a commit or showing a validation message.",
+      "expected": "Keep the upload form open and indicate that a file is required, or disable Commit Changes until a file is selected.",
+      "actual": "The upload form closed and navigated to the qa-uploadpatch-spruce926 Code page, which still showed 1 Commit and displayed no message explaining that at least one file was required.",
+      "reproSteps": [
+        "Create and select a fresh qa-uploadpatch branch from main.",
+        "Open Add File → Upload File.",
+        "Leave the upload area empty and click Commit Changes with the direct-to-branch option selected."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Creating a file from a subdirectory joins its name to the directory name",
+      "summary": "Submitting New File from inside `qa-f83d/guide` with filename `field notes.md` committed `qa-f83d/guidefield notes.md` instead, creating the file beside `guide` rather than inside it.",
+      "expected": "Entering `field notes.md` in the New File form from `qa-f83d/guide` preserves the directory separator and targets `qa-f83d/guide/field notes.md`.",
+      "actual": "Entering `field notes.md` removed `guide /` from the breadcrumb and prepended `guide` without a slash into the filename field (`guidefield notes.md`), so committing created and opened `qa-f83d/guidefield notes.md` as a sibling of `guide`.",
+      "reproSteps": [
+        [
+          "On a disposable branch, create `qa-f83d/guide/field notes.md` with any Markdown text using New File from the repository root.",
+          "Open the `qa-f83d/guide` directory, then choose Add File > New File.",
+          "Enter `Duplicate-path validation marker.` into the editor and leave the file name empty; click Commit Changes to see the required-field prompt.",
+          "Enter `field notes.md` in the filename input, keep Commit directly selected, and click Commit Changes.",
+          "Check the saved file's breadcrumb, filename, and branch tree."
+        ],
+        [
+          "As eval, create a qa-upload-* branch and upload qa-upload-data/qa-upload-notes.txt.",
+          "Open Upload File within qa-upload-data, attach qa-upload-edge.txt and enter qa-upload-data/qa-upload-notes.txt as the directory.",
+          "Commit and observe the error that qa-upload-notes.txt is already used as a filename.",
+          "Replace the directory input with qa-upload-recovered, reattach qa-upload-edge.txt, and commit.",
+          "Open the saved file and refresh."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Old slash branch link redirects to a different branch name and returns 404",
+      "summary": "Reopening the Code URL for renamed branch qa-branches-mo2411/original displays a rename notice for qa-branches-mo2411 to qa-branches-mo2411-renamed and 404 Not Found.",
+      "expected": "The rename notice and redirect should refer to the full branch name that was renamed (qa-branches-mo2411/original to qa-branches-mo2411/renamed) and lead to its new Code page.",
+      "actual": "The notice says 'Branch qa-branches-mo2411 was renamed to qa-branches-mo2411-renamed.' and the page shows 404 Not Found.",
+      "reproSteps": [
+        "As the eval account, create an isolated branch qa-branches-<unique> from main, rename it to qa-branches-<unique>-renamed, and delete the renamed branch.",
+        "From docs/release-owners, create qa-branches-<unique>/original and save the Code URL shown after creation.",
+        "In Branches, rename qa-branches-<unique>/original to qa-branches-<unique>/renamed. Verify the new branch link opens.",
+        "Reopen the original saved Code URL and inspect the rename notice and destination."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Cancelled branch rename triggers unsaved-changes warning on navigation",
+      "summary": "After typing a new name in the Rename Branch dialog and clicking Cancel, clicking the branch link fires Chrome's beforeunload \"Leave site? Changes you made may not be saved.\" prompt. Choosing Cancel on that prompt keeps the user on the branch list.",
+      "expected": "Cancelling the rename dialog should throw away the draft, so the branch link opens Code without an unsaved-changes prompt.",
+      "actual": "A beforeunload \"Leave site? Changes you made may not be saved.\" prompt appears. When it is dismissed, the page stays on /eval/harbor-handbook/branches?q=qa-branches-913.",
+      "reproSteps": [
+        "Signed in as eval using the saved session, make sure branch qa-branches-913/from-commit exists (here it was already there; creating it from main said it already existed).",
+        "Open /eval/harbor-handbook/branches and search for qa-branches-913.",
+        "Click Rename Branch (the pencil icon) on the qa-branches-913/from-commit row.",
+        "Type qa-branches-913-cancelled and click Cancel.",
+        "Click the qa-branches-913/from-commit link. Chrome shows the 'Leave site?' prompt, and dismissing it leaves you on the branch list."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Multi-file patch inserts an unintended blank line",
+      "summary": "A blank separator between two file diffs becomes an added blank line in the first file. The committed diff reports two additions where the supplied modification only replaces one line.",
+      "expected": "The first file retains exactly two content lines with the version replaced; the separator between file diffs does not become file content.",
+      "actual": "The first file's committed hunk becomes @@ -1,2 +1,3 @@ with an extra added blank line 3, and the commit summary reports 2 additions.",
+      "reproSteps": [
+        "Create a unique branch and upload two files containing Upload replacement fixture and a Version line.",
+        "Open Apply Patch and paste two standard Git diffs separated by one blank line: first changes Version: signed to Version: final with hunk @@ -1,2 +1,2 @@, second deletes the other file with deleted file mode 100644 and @@ -1,2 +0,0 @@.",
+        "Commit the patch as Modify and delete with patch.",
+        "Inspect the commit and reopen the modified file."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Saving an edit after its branch is renamed discards pending content",
+      "summary": "A pending editor redirects to the renamed branch when Commit Changes is clicked, replacing the entered content with the previously committed file. The rename notice appears, but the pending edit is lost.",
+      "expected": "Branch rename recovery preserves the pending content, whether saving to the renamed branch or showing feedback that allows retrying.",
+      "actual": "The editor redirects to the renamed branch, shows QA newer source stays intact instead of QA pending branch rename race, and reports only that the branch was renamed. A whole-page assertion confirmed the entered pending content was absent.",
+      "reproSteps": [
+        "/eval/harbor-handbook",
+        "As eval, create a unique disposable branch with qa-stale.txt containing QA newer source stays intact.",
+        "Open Edit File on that branch and replace content with QA pending branch rename race without saving.",
+        "In a second tab open repository Branches and rename the disposable branch.",
+        "Return to the pending editor and click Commit Changes."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Split diff hides the missing terminal newline change",
+      "summary": "A commit that only removes a file's final newline displays identical removed and added lines without indicating what changed, even when 'Show all changes' is selected.",
+      "expected": "The diff identifies that the final newline was removed so the displayed change can be understood.",
+      "actual": "Both sides display 'fourth marker' with no missing-newline indicator or explanation visible in the diff interface.",
+      "reproSteps": [
+        "/eval/harbor-handbook/commit/f01f7dae27c4f1cec76d7dfff2f7a5336d71fdb3",
+        "Open QA remove terminal newline on qa-diff-history-1031.",
+        "Select Split View and Whitespace → Show all changes.",
+        "Inspect the removed and added fourth marker lines."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Replacing an executable through upload removes its executable mode",
+      "summary": "Uploading changed content under an existing executable filename converts it to a normal file, removing its Executable File mode.",
+      "expected": "Replacing the content of an existing executable file via file upload preserves its Executable File mode.",
+      "actual": "After committing the uploaded file replacement, viewing qa-single.txt shows '4 lines | 77 B | Plaintext' with the Executable File mode indicator absent.",
+      "reproSteps": [
+        "/eval/harbor-handbook",
+        "Use a disposable qa-upload branch. Set an existing test file executable through Apply Patch using old mode 100644 / new mode 100755, then replace only its contents using Upload File. Knowledge-base lookup found no documented intended mode-reset behavior.",
+        "On a disposable branch, create a test text file and use Apply Patch to change its Git mode from 100644 to 100755.",
+        "Open the file and verify Executable File is displayed.",
+        "Choose Add File > Upload File and stage a changed local file with exactly the same filename.",
+        "Commit directly to the same branch.",
+        "Reopen the file and inspect the commit diff."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Failed applies show raw internal error text: Unable to apply patch \"Error: Stdout: Stderr: error: ... Err: exit status 128\"",
+      "summary": "The red flash message is the raw internal git/Go error with its nested quotes broken: Unable to apply patch \"Error: Stdout: Stderr: error: No valid patches in input (allow with \"--allow-empty\") Err: exit status 128\". Other failures are equally raw, e.g. \"Error: Stdout: Stderr: error: agent4-no-such-file.md: does not exist in index Err: exit status 1\" and \"Error: Stdout: Stderr: error: invalid path '../../agent4-evil.md' Err: exit status 128\". (on /eval/harbor-handbook/_diffpatch/agent4-patchtmp)",
+      "expected": "A plain-language message such as \"The text you pasted is not a valid patch\" / \"The file the patch tries to change does not exist\", without the internal \"Stdout:/Stderr:/Err: exit status\" plumbing.",
+      "actual": "The red flash message is the raw internal git/Go error with its nested quotes broken: Unable to apply patch \"Error: Stdout: Stderr: error: No valid patches in input (allow with \"--allow-empty\") Err: exit status 128\". Other failures are equally raw, e.g. \"Error: Stdout: Stderr: error: agent4-no-such-file.md: does not exist in index Err: exit status 1\" and \"Error: Stdout: Stderr: error: invalid path '../../agent4-evil.md' Err: exit status 128\".",
+      "reproSteps": [
+        "Sign in as eval (momentic-eval-1) and open /eval/harbor-handbook/_diffpatch/agent4-patchtmp/ (any writable branch).",
+        "Type plain text in the patch editor: 'this is definitely not a unified diff' / 'just some plain words'.",
+        "Type a commit message and press \"Commit Changes\".",
+        "Read the red message at the top of the page."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Commit search results heading says \"1 Commits\" for a single result",
+      "summary": "The results panel heading reads \\\"1 Commits\\\" (plural) for a single matching commit, while the page's own header correctly writes the singular \\\"1 Tag\\\" and \\\"18 Commits\\\" for the plural case. (on /eval/harbor-handbook/commits/branch/main/search)",
+      "expected": "\\\"1 Commit\\\" - the app elsewhere uses singular for one item (\\\"1 Tag\\\").",
+      "actual": "The results panel heading reads \\\"1 Commits\\\" (plural) for a single matching commit, while the page's own header correctly writes the singular \\\"1 Tag\\\" and \\\"18 Commits\\\" for the plural case.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/commits/branch/main",
+          "In the \"Search commits...\" box type captain, open the scope dropdown and choose All Branches, then submit (or open /eval/harbor-handbook/commits/branch/main/search?q=captain&all=1).",
+          "Read the results panel heading above the table, which has exactly one row."
+        ],
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/compare/main..docs/release-owners",
+          "Read the header of the commit table above the file diffs: it shows \"1 Commits\" with the single commit \"Document release captain and verification responsibilities\""
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Searching branches for \"%\" returns every branch instead of filtering",
+      "summary": "The branch list shows every branch (docs/release-owners, agent3-patch, agent8-history and the deleted ones) — the input \\\"%\\\" filters nothing, although the box and the URL q=%25 act as if a search is in effect. The same box with \\\"m_in\\\" or \\\"zzzznothing\\\" does filter, so the app treats terms differently. (on /eval/harbor-handbook/branches)",
+      "expected": "The list shows the branches whose name contains \\\"%\\\" (none here), i.e. the search filters like it does for any other term.",
+      "actual": "The branch list shows every branch (docs/release-owners, agent3-patch, agent8-history and the deleted ones) — the input \\\"%\\\" filters nothing, although the box and the URL q=%25 act as if a search is in effect. The same box with \\\"m_in\\\" or \\\"zzzznothing\\\" does filter, so the app treats terms differently.",
+      "reproSteps": [
+        "Open /eval/harbor-handbook/branches (signed in as eval)",
+        "Type a single percent sign \"%\" into the \"Search branches...\" box and press Enter, or open /eval/harbor-handbook/branches?q=%25 directly"
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Long tag name on a commit row is not wrapped and makes the commit history page scroll sideways",
+      "summary": "The tag label is rendered as one unbroken 1449 px-wide label, so the commit table grows to 1690 px on a 1280 px window: the label is cut off at the right edge, the \\\"Date\\\" column of every row is pushed out of view, and the whole page scrolls sideways. (on /eval/harbor-handbook/commits/branch/main)",
+      "expected": "A long tag name is truncated (with an ellipsis or tooltip) or wraps, so the commit table stays inside the page width and the Date column stays visible.",
+      "actual": "The tag label is rendered as one unbroken 1449 px-wide label, so the commit table grows to 1690 px on a 1280 px window: the label is cut off at the right edge, the \\\"Date\\\" column of every row is pushed out of view, and the whole page scrolls sideways.",
+      "reproSteps": [
+        "Open /eval/harbor-handbook/commits/branch/main (signed in as eval, 1280 px wide window).",
+        "Look at the first row of the commit list: commit \"Add agent1-notes/branch-file4.md\" carries the tag \"agent13-aaaa…\" (the repository has a tag whose name is 'agent13-' followed by about 200 'a' characters)."
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Commit graph at phone width hides every commit message and clips the dates",
+      "summary": "Every row shows only the short SHA, the branch labels, the author avatar and a date cut at the window edge (\"eval Nov 23, 2026, 5:23:\", \"Maya Chen Nov 23, 2026,\"). The commit messages are not visible at all — the message text is in the page but no column width is left for it, and it stays invisible after scrolling the page sideways (where the Mono/Color toggles and the rest of the dates only then come into reach). The page has to be scrolled left and right to read even the remaining columns, and the dates are still clipped at the right edge. At 1280 px the same page shows message, labels, author and full date on one row. (on /eval/harbor-handbook/graph)",
+      "expected": "At 390 px wide the commit graph shows each commit's message (wrapped or elided with an ellipsis) together with its SHA, branch labels and a complete date, without the page needing sideways scrolling to reach the message or the Mono/Color toggles.",
+      "actual": "Every row shows only the short SHA, the branch labels, the author avatar and a date cut at the window edge (\"eval Nov 23, 2026, 5:23:\", \"Maya Chen Nov 23, 2026,\"). The commit messages are not visible at all — the message text is in the page but no column width is left for it, and it stays invisible after scrolling the page sideways (where the Mono/Color toggles and the rest of the dates only then come into reach). The page has to be scrolled left and right to read even the remaining columns, and the dates are still clipped at the right edge. At 1280 px the same page shows message, labels, author and full date on one row.",
+      "reproSteps": [
+        "Set the browser viewport to 390 × 844 (phone).",
+        "Open /eval/harbor-book/graph (or open the commit history page and press \"Commit Graph\") — use the real address /eval/harbor-handbook/graph.",
+        "Read the commit rows: SHA, branch label, avatar and a date cut at the right edge, with no commit message anywhere.",
+        "Scroll the page to the right: the Mono/Color toggle buttons and more of the dates appear, but the commit messages still never appear.",
+        "Compare with the same page at 1280 × 720, where every row shows SHA, message, labels, author and the full date."
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Patch rejection clears the selected sign-off option",
+      "summary": "Submitting an invalid patch unchecks the previously selected Signed-off-by option while retaining the patch, summary, and description.",
+      "expected": "Validation rejection preserves the selected Signed-off-by option along with the patch, summary, and description so the user can correct and retry.",
+      "actual": "After the invalid patch error is displayed, the patch text, summary, and description remain, while the Signed-off-by checkbox becomes unchecked.",
+      "reproSteps": [
+        "As repository writer, create a unique qa-upload branch from main and open Add File > Apply Patch.",
+        "Paste invalid patch for recovery, enter summary QA recovery signoff and description Retain these options after rejection.",
+        "Check Add a Signed-off-by trailer and click Commit Changes.",
+        "After invalid-patch error, scroll to commit options."
       ],
       "severity": 3
     }

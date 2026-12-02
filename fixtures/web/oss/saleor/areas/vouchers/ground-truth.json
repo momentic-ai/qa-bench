@@ -1241,16 +1241,204 @@
       "severity": 3
     },
     {
-      "name": "Switching percentage to fixed amount rejects a currency value as a percentage",
-      "summary": "On a saved two-channel Products voucher, switching to Fixed amount and saving PLN 1234567.89 and USD 0 reports “Invalid percentage value.” The entered amounts are replaced by the previous 45.50 and 20.00 values.",
-      "expected": "Fixed currency amounts should not be validated as percentages; saved values should match the entered amounts, or specific fixed-amount validation should preserve the input.",
-      "actual": "Save reports Couldn't save voucher. The form stays on Fixed amount but displays Invalid percentage value, replacing PLN 1234567.89 with 45.50 and USD 0 with 20.00.",
+      "name": "Saving a zero usage limit reports success but restores the old value",
+      "summary": "Replacing the Limit of Uses value of 50 with 0 reverts the field to 50 before saving, and clicking Save shows \"Voucher updated\" while leaving Unsaved changes: General settings active and keeping 50 in the field and redemption summary with no visible validation error.",
+      "expected": "If 0 is invalid for Limit of Uses, show a validation error explaining the allowed values instead of silently reverting the input and reporting \"Voucher updated\" while keeping unsaved changes.",
+      "actual": "Typing 0 enables Save and shows \"Unsaved changes: General settings\", then the field reverts to 50; clicking Save displays \"Voucher updated\" while \"Unsaved changes: General settings\" remains, Save stays enabled, and both Limit of Uses and Redemptions remain 50 with no validation error.",
       "reproSteps": [
-        "/discounts/vouchers/add",
-        "Create a fresh QA-DISCOUNT Products voucher with a unique code, Apple Juice eligibility and both Channel-PLN and Channel-USD.",
-        "Save Percentage values PLN 45.5 and USD 20, then refresh.",
-        "Select Fixed amount and enter PLN 1234567.89 and USD 0; verify those amounts are displayed.",
-        "Save."
+        "Open Single Use Vouchers from Discounts → Vouchers.",
+        "Select Limits, replace 50 in Limit of Uses with 0, and click Save.",
+        "Compare the confirmation, field value, redemption summary, and unsaved changes indicator."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Fractional Times used range returns vouchers with zero redemptions",
+      "summary": "Applying Times used between 0.5 and 2 leaves one active filter but returns zero-redemption rows. Reopening Filters still shows the lower bound as 0.5.",
+      "expected": "The app rejects fractional redemption counts with actionable feedback, or applies the range as displayed and excludes vouchers with zero redemptions.",
+      "actual": "The filter appears applied, but Free shipping shows 0 used and Single Use Vouchers shows 0 of 50. Reopening the filter still shows 0.5 and 2.",
+      "reproSteps": [
+        "Open Vouchers with seeded zero-redemption vouchers.",
+        "Open Filters, select Times used and the between operator.",
+        "Enter 0.5 in the first field and 2 in the second, then click Apply.",
+        "Inspect the Redemptions column and reopen Filters to check the bounds."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Percentage error carries over to a fixed-currency voucher field",
+      "summary": "With an existing 'Invalid percentage value.' error on Channel-USD, correcting the value to 100 and switching Discount amount to Fixed amount leaves the empty USD fixed amount input showing a red border and 'Invalid percentage value.'",
+      "expected": "Fixed amount fields show only validation relevant to fixed amount values and do not retain stale percentage errors.",
+      "actual": "The blank USD fixed amount input shows a red border and 'Invalid percentage value.'",
+      "reproSteps": [
+        "Open Create Voucher, add a unique manual code and assign Channel-PLN and Channel-USD.",
+        "Choose Products and assign the Monospace Tee size S variant.",
+        "Enter 20% for Channel-PLN and 101% for Channel-USD. Click Save and observe the validation error.",
+        "Correct USD to 100, then select Fixed amount."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Duplicate code on another page is accepted as a draft",
+      "summary": "Manual code entry accepts the existing code SINGLE-USE-001 and inserts a Draft row on Confirm; the conflict only surfaces when saving the voucher.",
+      "expected": "Confirm flags the existing code in the manual-entry dialog instead of adding a Draft row that fails on Save.",
+      "actual": "Confirm closes the dialog and inserts a Draft row. Save then shows \"Promo code already exists: SINGLE-USE-001\" and leaves the draft in the table.",
+      "reproSteps": [
+        "Open Single Use Vouchers at 390px wide with 10 or 20 rows per page; stay on the first page.",
+        "Choose Add code > Manual code, enter SINGLE-USE-001, and confirm.",
+        "Save the voucher."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Code pagination scrolls away from the resulting codes",
+      "summary": "Advancing from a 50-row voucher codes page to the final two-code page leaves the viewport on Minimum Requirements and Usage Limit, with Limits highlighted in section navigation instead of Codes.",
+      "expected": "After paging the voucher codes table, the resulting code rows and pagination should remain in view with Codes highlighted.",
+      "actual": "After clicking Next page on the 50-row voucher codes table, the viewport shifts down to Minimum Requirements and Usage Limit and Limits becomes highlighted in section navigation instead of keeping the code table in view.",
+      "reproSteps": [
+        "As fixture admin open Single Use Vouchers and add/save two disposable codes so it has 52 codes.",
+        "In Codes select 50 rows per page.",
+        "Scroll to code pagination and click Next page.",
+        "Observe the settled viewport; clicking Codes in section navigation is needed to see the two final codes."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Re-enabled column jumps to the first position in the vouchers table and the order no longer matches the Pick columns list",
+      "summary": "The re-enabled column is placed at the far left of the table and the table order no longer matches the list in the panel: after turning Status back on the header row read \"Status | Name | Offer | Scope | Redemptions\", and after enabling Starts and Ends it read \"Status | Ends | Starts | Name | Offer …\". The panel is not a picker that can reorder (no drag handles, no arrows), and the changed order is written to the account (UserAccountUpdate), so it persists for the next visit. (on /discounts/vouchers)",
+      "expected": "Hiding a column and showing it again should put the column back where it was (Name, Status, Offer, Scope, Redemptions), and the order in the Pick columns panel should match the order of the table.",
+      "actual": "The re-enabled column is placed at the far left of the table and the table order no longer matches the list in the panel: after turning Status back on the header row read \"Status | Name | Offer | Scope | Redemptions\", and after enabling Starts and Ends it read \"Status | Ends | Starts | Name | Offer …\". The panel is not a picker that can reorder (no drag handles, no arrows), and the changed order is written to the account (UserAccountUpdate), so it persists for the next visit.",
+      "reproSteps": [
+        "Open /discounts/vouchers (columns in default order: Name, Status, Offer, Scope, Redemptions).",
+        "Click the Pick columns icon at the right end of the table header.",
+        "Turn the Status toggle off, then turn it on again.",
+        "Close the panel with Escape and read the table header row.",
+        "Repeat with the Starts and Ends toggles and read the header row again."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "\"Clear filters\" also wipes the search term typed in the separate search box",
+      "summary": "The search term is silently deleted: the search box becomes empty, query=free disappears from the address, and the whole voucher list is shown again. The person loses a search they typed although there was no filter condition to clear. (on /discounts/vouchers)",
+      "expected": "Only the (empty) filter conditions are cleared; the search term \\\"free\\\" stays in the search box and the list stays filtered to \\\"Free shipping\\\", since the search box is outside the Filters panel.",
+      "actual": "The search term is silently deleted: the search box becomes empty, query=free disappears from the address, and the whole voucher list is shown again. The person loses a search they typed although there was no filter condition to clear.",
+      "reproSteps": [
+        [
+          "Sign in and open /discounts/vouchers.",
+          "Type \"free\" into the \"Search vouchers...\" box and wait: the list narrows to the single voucher \"Free shipping\" and the address gains query=free.",
+          "Click \"Filters\" to open the filter panel (no filter condition is set, \"Where\" row is empty).",
+          "Click \"Clear filters\" in the panel."
+        ],
+        [
+          "Open Vouchers as a signed-in dashboard user.",
+          "Apply Discount type → is → Shipping in Filters.",
+          "Enter percentage in Search vouchers and wait for No vouchers found.",
+          "Reopen Filters and click Clear filters."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Typing a filter field name and pressing Enter leaves a dead condition row: no operator, Apply disabled",
+      "summary": "The field keeps the text \\\"Started\\\" as if it were selected, but the operator box stays empty, the value box stays empty and disabled, and \\\"Apply\\\" stays disabled. Clicking the operator box opens nothing (no options), so the condition can never be completed; the user has to remove the row or choose another field. Typing a field name and clicking its option in the dropdown works normally. (on /discounts/vouchers)",
+      "expected": "Enter behaves like choosing the option in the dropdown: the condition gets its operator (and value picker), so it can be filled and applied — or Enter does nothing at all instead of leaving a half-configured row.",
+      "actual": "The field keeps the text \\\"Started\\\" as if it were selected, but the operator box stays empty, the value box stays empty and disabled, and \\\"Apply\\\" stays disabled. Clicking the operator box opens nothing (no options), so the condition can never be completed; the user has to remove the row or choose another field. Typing a field name and clicking its option in the dropdown works normally.",
+      "reproSteps": [
+        "Sign in and open /discounts/vouchers.",
+        "Click \"Filters\", then \"Add condition\" to get an empty \"Where\" row.",
+        "Type a field name into the \"Where\" combobox, e.g. \"Started\" (or \"Discount type\"), and press Enter.",
+        "Click the operator dropdown next to it (the empty box between the field and the wide value box)."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Voucher codes table says \"Selected 1 items\" for a single selected code",
+      "summary": "The table header read \"Selected 1 items\" — plural for a single selected row — and the delete-confirmation dialog said \"Delete voucher codes / These codes will be removed when you save the voucher\" in the plural for that one code. (on /discounts/vouchers/Vm91Y2hlcjoz)",
+      "expected": "With exactly one row selected the counter should read \"Selected 1 item\", and the confirmation dialog should refer to one code.",
+      "actual": "The table header read \"Selected 1 items\" — plural for a single selected row — and the delete-confirmation dialog said \"Delete voucher codes / These codes will be removed when you save the voucher\" in the plural for that one code.",
+      "reproSteps": [
+        "Sign in as admin@example.com and open Discounts > Vouchers.",
+        "Open the voucher 'Single Use Vouchers' (50 codes) from the list.",
+        "Click the Codes section if needed so the voucher codes table is on screen.",
+        "Tick the checkbox of the first code row (SINGLE-USE-050).",
+        "Read the table header where the header checkbox was: it says 'Selected 1 items'."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Same voucher schedule state is called \"Ended\" in the Schedule card/list but \"Inactive\" in the voucher header",
+      "summary": "The Schedule card and the vouchers list call the state \\\"Ended\\\" (list row: \\\"Ended · 20,780 days ago\\\"), while the voucher header chip for the very same voucher calls it \\\"Inactive\\\" (\\\"Inactive · 20,780 days ago\\\"). (on /discounts/vouchers/<voucher>)",
+      "expected": "One name for one state: the header chip uses the same wording as the Schedule card and the list.",
+      "actual": "The Schedule card and the vouchers list call the state \\\"Ended\\\" (list row: \\\"Ended · 20,780 days ago\\\"), while the voucher header chip for the very same voucher calls it \\\"Inactive\\\" (\\\"Inactive · 20,780 days ago\\\").",
+      "reproSteps": [
+        "Sign in as admin@example.com / admin and open the voucher 'agent7-sched' (/discounts/vouchers/Vm91Y2hlcjoxMg%3D%3D).",
+        "In the Schedule card set Start Date 01/01/1970 12:00 AM, tick 'Set end date', set End Date 01/02/1970 12:00 AM and click 'Save'.",
+        "Look at the Schedule card: its badge reads 'Ended'. Look at the header chip next to the voucher name in the same screen: it reads 'Inactive · 20,780 days ago'.",
+        "Open /discounts/vouchers and search 'agent7-sched': the Status column of the same voucher reads 'Ended · 20,780 days ago'."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Vouchers list crashes to a full-page error when the address has a sort value other than \"code\"",
+      "summary": "The whole page shows \\\"We've encountered an unexpected error — Try to refresh the page or go navigate to a different page and back.\\\" instead of the voucher list, and the console throws \\\"Error: Value name not found in enum\\\". The same happens with ?asc=false&sort=status. Reloading does not help; only removing the sort parameter or using sort=code brings the list back. (on /discounts/vouchers)",
+      "expected": "The vouchers list loads with the default sort (or ignores an unknown sort value) and shows the vouchers table.",
+      "actual": "The whole page shows \\\"We've encountered an unexpected error — Try to refresh the page or go navigate to a different page and back.\\\" instead of the voucher list, and the console throws \\\"Error: Value name not found in enum\\\". The same happens with ?asc=false&sort=status. Reloading does not help; only removing the sort parameter or using sort=code brings the list back.",
+      "reproSteps": [
+        "Go to /discounts/vouchers?asc=false&sort=name (a fresh navigation, e.g. pasting the address).",
+        "Observe that the content area shows the illustration and the text \"We've encountered an unexpected error\".",
+        "Reload the page: the same error page appears again.",
+        "Repeat with /discounts/vouchers?asc=false&sort=status — same error page."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Voucher Name can be saved empty, leaving the voucher with no title anywhere",
+      "summary": "The empty name is accepted: the toast says \\\"Voucher updated\\\", the voucher detail header loses its title entirely (only the tags \\\"Entire order · %\\\" and \\\"Active\\\" remain), the page has no name, and after reload the voucher's row in /discounts/vouchers has a blank Name cell, so the voucher cannot be told apart from any other unnamed voucher. (on /discounts/vouchers/Vm91Y2hlcjo0 (voucher detail, Details section))",
+      "expected": "An empty voucher name is refused (a validation message next to the field, Save blocked or the save rejected), because the name is the voucher's only identity: its page title, its row in the vouchers list and its header all come from it.",
+      "actual": "The empty name is accepted: the toast says \\\"Voucher updated\\\", the voucher detail header loses its title entirely (only the tags \\\"Entire order · %\\\" and \\\"Active\\\" remain), the page has no name, and after reload the voucher's row in /discounts/vouchers has a blank Name cell, so the voucher cannot be told apart from any other unnamed voucher.",
+      "reproSteps": [
+        "Sign in as admin@example.com and open /discounts/vouchers",
+        "In the vouchers table open the voucher \"Percentage order discount\" (5% off, Entire order)",
+        "In the Details card clear the \"Voucher Name\" field completely (Ctrl+A, Delete) — no validation message appears and Save becomes enabled",
+        "Click Save (bottom right)",
+        "Reload the page (F5) and then open the vouchers list /discounts/vouchers"
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Save shows a success checkmark when a voucher update is rejected",
+      "summary": "Submitting a voucher with a 117% discount displays \"Couldn't save voucher\" and \"Invalid percentage value,\" while the Save button changes to a white checkmark.",
+      "expected": "The rejected save shows validation feedback and remains in a Save/error state without displaying a checkmark on the Save button.",
+      "actual": "The bottom-right Save button displays a white checkmark from 00:05.600 through 00:08.200 while the red error toast and invalid percentage message are visible.",
+      "reproSteps": [
+        "As Maya (Staff), open a disposable voucher with a percentage discount and Channel-USD assigned.",
+        "Set the Channel-USD percentage to 117, then click Save.",
+        "Inspect the Save button and the error toast immediately after submission."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Clearing the voucher start date puts the error on the end date",
+      "summary": "Saving with a blank Start Date and a populated End Date highlights End Date and claims it precedes the start. The message directs staff to change the wrong field.",
+      "expected": "If a start date is required, identify the blank Start Date and tell staff to enter it.",
+      "actual": "Start Date shows mm/dd/yyyy; End Date shows 01/02/2020 and is highlighted with “End date cannot be before the start date.”",
+      "reproSteps": [
+        "Create and save a QA Schedule voucher with Start Date January 1, 2020 at 1:45 PM and no end date.",
+        "In its editor, enable Set end date and set January 2, 2020 at 1:45 PM as the end.",
+        "Clear Start Date and click Save."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Whitespace voucher name leaves an unidentified list row",
+      "summary": "Whitespace voucher name leaves an unidentified list row.",
+      "expected": "A whitespace-only name should be treated as unnamed and show an identifying fallback (such as its code), or be rejected with validation rather than producing an unidentified list row.",
+      "actual": "Save succeeds. After refresh and Back, the voucher row's Name cell shows only “1 code”; neither the voucher name nor its code is displayed.",
+      "reproSteps": [
+        "As authenticated admin, create a fresh voucher with unique NAME-prefixed code and NAME-prefixed name, one available channel and entire-order 10% discount; save.",
+        "Change Voucher Name to exactly three ordinary spaces and Save.",
+        "Verify Voucher updated appears, then refresh and use Back to return to All vouchers.",
+        "Inspect the voucher's Name cell."
       ],
       "severity": 3
     }

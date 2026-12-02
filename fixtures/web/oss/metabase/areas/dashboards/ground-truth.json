@@ -906,11 +906,21 @@
       "expected": "Saving and refreshing the dashboard should retain the newly configured Date Range default rather than reverting to a stale incompatible quarter value.",
       "actual": "After saving, the dashboard reverts to 'Date Range: Q4 2025' and displays Q4 2025 data; clicking the filter button opens a date range picker showing September 23, 2026 – October 23, 2026 instead of the saved default range.",
       "reproSteps": [
-        "Create fresh dashboard-only duplicate of seeded dashboard.",
-        "Edit Date Range filter to Quarter and Year and set Q1 2026 default, save.",
-        "In view select previous-year Q4 2025 and refresh.",
-        "Edit Date Range operator from Quarter and Year to Date Range; set new default December 31, 2025 through January 1, 2026.",
-        "Save; observe new date range applied, then refresh and reopen filter."
+        [
+          "Create fresh dashboard-only duplicate of seeded dashboard.",
+          "Edit Date Range filter to Quarter and Year and set Q1 2026 default, save.",
+          "In view select previous-year Q4 2025 and refresh.",
+          "Edit Date Range operator from Quarter and Year to Date Range; set new default December 31, 2025 through January 1, 2026.",
+          "Save; observe new date range applied, then refresh and reopen filter."
+        ],
+        [
+          "/dashboard/1",
+          "Open seeded dashboard using authorized fixture session and duplicate only the dashboard with a unique name; do not duplicate questions.",
+          "Edit the copy's Date Grouping filter. Set default Month; select only Month under Time grouping options. Done and Save.",
+          "Reopen editor, Date Grouping, and Time grouping options. Uncheck Month and check Year only.",
+          "Close options. Observe default reset to No default. Done and Save.",
+          "Open Date Grouping in viewing mode. Observe Month still selected and July/August/September chart buckets, while the dropdown offers only Year."
+        ]
       ]
     },
     {
@@ -1364,6 +1374,117 @@
         "Switch to tab A without refreshing and click Save for the text-card edit.",
         "Open More info: Description is empty with Add description. Refresh and reopen More info to confirm the description remains empty."
       ]
+    },
+    {
+      "name": "Single Date default saves the previous date after a calendar change",
+      "summary": "After changing the Single Date default from November 21 to November 20 and saving, the dashboard viewer continues to display November 21 and no matching rows. Reopening the editor shows the new November 20 default was saved correctly.",
+      "expected": "After saving the changed default, the dashboard viewer reflects November 20 and displays the matching rows.",
+      "actual": "The editor retains the new November 20 default, but the viewer keeps November 21 and shows “No results!”, including after navigating to the bare dashboard URL in the same browser.",
+      "reproSteps": [
+        "Duplicate Release overview, retaining the Release requests card.",
+        "Add Region filter default us-west and Approved filter default False.",
+        "Add a Single Date filter named Created date mapped to Created At with default November 21, 2026; save.",
+        "Reopen the dashboard editor and change Created date default to November 20 using the calendar.",
+        "Click Update filter, Done, and Save; observe the viewer still shows November 21 and No results.",
+        "Reopen the editor to verify its Default value is November 20."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Selecting two categories breaks the regional dashboard card",
+      "summary": "With the region set to us-west, choosing both available categories changes a working Release requests by region and category table into a chart error.",
+      "expected": "The two selected categories include both us-west rows, so IDs 2 and 5 still render.",
+      "actual": "The filter shows “2 selections,” but the card renders “There was a problem displaying this chart.” A full-page check confirmed the result rows were replaced by the error.",
+      "reproSteps": [
+        "Duplicate Release overview as a dashboard-only copy. Add a second tab with the existing Release requests by region and category card.",
+        "Add a Text or Category Is filter named Request region and map Region on both tabs. Set a single value with default us-east and enable Always require a value. In the tested view this filter used an Input box.",
+        "Add a Text or Category Is filter named Request category and map Category on both tabs. Explicitly set Dropdown list and Multiple values. Under Linked filters, enable Request region to limit Request category choices. Save.",
+        "On Tab 2 set Request region to us-west and leave Category empty. Verify IDs 2 and 5 are shown.",
+        "Open Request category, check Documentation and Infrastructure, then click Add filter."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Bar chart bypasses the Dashboard picker destination and its Region mapping",
+      "summary": "Clicking the eu-central bar (amount 330) opens the source question instead of QA Card Layout 6F31 filtered to eu-central. This uses the Dashboard picker and its “Pass values to this dashboard’s filters” mapping, not the URL destination or a line chart.",
+      "expected": "The dashboard selected in the picker opens with Region=eu-central, and connected cards display eu-central data.",
+      "actual": "The app opens the saved source question Release requests by region and category with both Region and Category blank instead of showing the mapped dashboard state.",
+      "reproSteps": [
+        "/collection/root",
+        "Create a dashboard and add the existing Release requests by region and category question. Set its dashboard visualization to Bar with region on X and only amount on Y.",
+        "Add a Region text filter, connect it to the question's Region parameter, and save.",
+        "In the bar chart's Click behavior settings, select region > Go to a custom destination > Dashboard. Pick the dashboard you just created; in the original run it was QA Card Layout 6F31.",
+        "Under Pass values to this dashboard's filters, map the destination Region filter to the chart's region column. Click Done, then Save.",
+        "With Region unset, hover over the eu-central bar to confirm the tooltip shows eu-central and amount 330, then click the bar."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Browser Back silently discards unsaved dashboard text card edits",
+      "summary": "Using browser Back while a dashboard text card’s Markdown editor remains focused leaves without a discard warning. Returning restores saved text rather than the unsaved content; blurring the editor first does show a warning.",
+      "expected": "Warn before discarding unsaved text or preserve the draft when leaving with the text editor focused.",
+      "actual": "Back immediately opens Our analytics without a warning. Forward restores the saved card, with the unsaved heading and paragraph absent.",
+      "reproSteps": [
+        "Open an editable dashboard containing a saved text card from Our analytics.",
+        "Enter dashboard edit mode and open the text card's Markdown editor.",
+        "Replace its content with heading QA BACK UNSAVED TEXT and paragraph Unsaved text navigation recovery marker.",
+        "Leave the text editor focused; do not blur or save.",
+        "Use browser Back, then Forward.",
+        "Observe the original saved card content and no recovery of the unsaved text."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "First exit fullscreen click does not exit after dashboard reload",
+      "summary": "After reloading a fullscreen dashboard, clicking Exit fullscreen leaves the dashboard in fullscreen with application navigation hidden.",
+      "expected": "One click on Exit fullscreen restores normal dashboard view and application navigation.",
+      "actual": "After clicking Exit fullscreen, the application header briefly appears and then the dashboard remains in fullscreen mode, still offering Exit fullscreen with application navigation absent and no error message displayed.",
+      "reproSteps": [
+        "As fixture user, open E-commerce Insights and select Website Analysis.",
+        "Choose Enter fullscreen from dashboard menu and wait for charts.",
+        "Reload the page and wait for fullscreen charts to load.",
+        "Click the Exit fullscreen toolbar button once and inspect the settled view."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Subscriptions panel is invisible in fullscreen",
+      "summary": "Selecting Sharing > Subscriptions shifts the dashboard left without showing subscription setup controls.",
+      "expected": "The subscription setup panel becomes visible after selecting Subscriptions.",
+      "actual": "The dashboard shifts left leaving blank space on the right, and no subscription setup panel or error message becomes visible in the viewport.",
+      "reproSteps": [
+        "/dashboard/8",
+        "Open QA Viewing Controls dashboard (own duplicate of dashboard 1).",
+        "Enter fullscreen through the dashboard menu.",
+        "Open Sharing and select Subscriptions."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "The \"+ New\" button is missing at phone width and nothing in the menu replaces it",
+      "summary": "The app bar shows only the menu (hamburger), logo, search and settings; the \\\"New\\\" button is gone. The hamburger's sidebar does not contain it either (Home, Getting started, Collections, Data, Trash only), so nothing on the page creates a question, dashboard or document. Only \\\"Create a new collection\\\" and \\\"Upload data\\\" remain in the collection header. (on /collection/root at 390×844)",
+      "expected": "The \\\"+ New\\\" button stays reachable at phone width (in the app bar or inside the menu), so a phone user can create a question, dashboard or document as they can on a desktop.",
+      "actual": "The app bar shows only the menu (hamburger), logo, search and settings; the \\\"New\\\" button is gone. The hamburger's sidebar does not contain it either (Home, Getting started, Collections, Data, Trash only), so nothing on the page creates a question, dashboard or document. Only \\\"Create a new collection\\\" and \\\"Upload data\\\" remain in the collection header.",
+      "reproSteps": [
+        "Sign in with eval@momentic.ai / momentic-eval-1.",
+        "Open /collection/root at the desktop size and note the \"+ New\" button at the top right of the bar.",
+        "Set the window to a phone size, 390 × 844, and open /collection/root again.",
+        "Look at the app bar and open the hamburger menu to look for a way to create something."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Date range silently swaps reversed start and end dates",
+      "summary": "Entering November 2, 2026 as Start date while End date is October 31, 2026 applies October 31, 2026 - November 2, 2026 instead, and the swapped range persists after reload.",
+      "expected": "A reversed date range should be rejected for correction or its normalized dates made explicit before submission rather than silently exchanging the entered bounds.",
+      "actual": "The form shows Start date November 2, 2026 and End date October 31, 2026 before submission without an error or visible normalization, and clicking Update filter applies October 31, 2026 - November 2, 2026, which remains after reload.",
+      "reproSteps": [
+        "Sign in as the fixture user and open E-commerce Insights dashboard.",
+        "Set Date Range to a fixed Between range with both dates October 31, 2026 and apply.",
+        "Reopen Date Range, change Start date to November 2, 2026, leaving End date October 31, 2026.",
+        "Click Update filter and reload."
+      ],
+      "severity": 3
     }
   ]
 }

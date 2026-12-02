@@ -436,19 +436,6 @@
       "reason": "Cannot reproduce on human review."
     },
     {
-      "name": "Whitespace voucher name leaves an unidentified list row",
-      "summary": "Whitespace voucher name leaves an unidentified list row.",
-      "expected": "A whitespace-only name should be treated as unnamed and show an identifying fallback (such as its code), or be rejected with validation rather than producing an unidentified list row.",
-      "actual": "Save succeeds. After refresh and Back, the voucher row's Name cell shows only “1 code”; neither the voucher name nor its code is displayed.",
-      "reproSteps": [
-        "As authenticated admin, create a fresh voucher with unique NAME-prefixed code and NAME-prefixed name, one available channel and entire-order 10% discount; save.",
-        "Change Voucher Name to exactly three ordinary spaces and Save.",
-        "Verify Voucher updated appears, then refresh and use Back to return to All vouchers.",
-        "Inspect the voucher's Name cell."
-      ],
-      "reason": "Works as intended: voucher name is optional (internal staff name), so a whitespace-only name is treated as unnamed and the row falls back to the code count."
-    },
-    {
       "name": "Adding a channel with blank minimum order value makes Save silently fail",
       "summary": "After adding a channel to voucher availability, clicking Save displays a 'Voucher updated' confirmation toast but leaves 'Unsaved changes: Channels' displayed in the footer.",
       "expected": "Saving the voucher should clear the 'Unsaved changes: Channels' status indicator.",
@@ -474,6 +461,114 @@
         "Tap its code text and try horizontal scrolling. Observe all rows remain QAM... with no full identifier displayed."
       ],
       "reason": "Works as intended per human review: truncated codes on mobile can still be copied."
+    },
+    {
+      "name": "Long variant names are cut off in the mobile voucher picker",
+      "summary": "In Assign Variant at 390 CSS pixels, the long variant name under Apple Juice runs into the dialog’s right edge and is cut off without an ellipsis.",
+      "expected": "The picker displays the full name by wrapping it, or clearly indicates truncation and provides a way to identify the full name.",
+      "actual": "The name is cut off at the right edge of the modal without an ellipsis.",
+      "reproSteps": [
+        "Open a Products voucher at 390 CSS pixels.",
+        "Under Eligible products, click Assign for Variants.",
+        "Look at the variant directly beneath Apple Juice."
+      ],
+      "reason": "Reproduced and judged to work as intended."
+    },
+    {
+      "name": "Voucher list uses singular “code” for multiple codes",
+      "summary": "The Single Use Vouchers row labels its 50 codes as “50 code.”",
+      "expected": "Counts greater than one use the plural, such as “50 codes.”",
+      "actual": "The row reads “Single Use Vouchers · 50 code.”",
+      "reproSteps": [
+        "Open Discounts → Vouchers.",
+        "Read the code count beside Single Use Vouchers."
+      ],
+      "reason": "It still says 50 codes upon readjusting column size"
+    },
+    {
+      "name": "Code Quantity silently turns 51 into 5 and generates five codes",
+      "summary": "In Generate Voucher Codes, typing 51 into \"Code Quantity (max 50)\" quietly drops the second digit and leaves 5, with no validation message and Confirm still enabled. Confirming with prefix QQ51X created five codes, and all five were still there after Save and reload.",
+      "expected": "If someone enters 51, which is over the stated limit of 50, the dialog should reject it and show a clear validation message. It should not quietly change the number to 5.",
+      "actual": "The field showed 5 after I typed 51 and blurred it. No error appeared and Confirm stayed enabled. Confirming created 5 QQ51X codes, and they were still listed as active after Save and reload.",
+      "reproSteps": [
+        "Use the saved admin session to open /discounts/vouchers and open the voucher 'QA Tablet 1120-993' (/discounts/vouchers/Vm91Y2hlcjo4).",
+        "In Voucher codes, click Add code > Generate codes.",
+        "Type 51 into 'Code Quantity (max 50)', then blur the field. It shows 5 and there is no error.",
+        "Type the prefix QQ51X and click Confirm, which is enabled.",
+        "Click Save, then reload the page. Five QQ51X codes are listed as Active."
+      ],
+      "reason": "1-9 is blocked from being typed after 5 to enforce max 50 limit"
+    },
+    {
+      "name": "\"Generate codes\" accepts a long prefix that makes a code longer than the 255-character limit, so the voucher can no longer be saved",
+      "summary": "The prefix field accepts 229 characters without any limit or warning, generates the code, and only at Save does the app refuse the whole voucher with \\\"Ensure this value has at most 255 characters (it has 266).\\\" — a message that does not say which of the 55 codes is too long. The new code stays as a Draft row and the voucher cannot be saved until the person works out which generated code to delete. (on /discounts/vouchers/{id})",
+      "expected": "The prefix field of \\\"Generate Voucher Codes\\\" should refuse or shorten a prefix that would produce a code over the 255-character limit the save step enforces (or at least the save error should name the offending code), so that what the generator accepts can be saved.",
+      "actual": "The prefix field accepts 229 characters without any limit or warning, generates the code, and only at Save does the app refuse the whole voucher with \\\"Ensure this value has at most 255 characters (it has 266).\\\" — a message that does not say which of the 55 codes is too long. The new code stays as a Draft row and the voucher cannot be saved until the person works out which generated code to delete.",
+      "reproSteps": [
+        "Open /discounts/vouchers/Vm91Y2hlcjo5 (voucher with 54 codes created by me, agent3) and stay on the Details/Codes section.",
+        "Click \"Add code\" in the \"Voucher codes\" card, then choose \"Generate codes\".",
+        "In \"Code Quantity (max 50)\" type 1.",
+        "In \"Code Prefix (Optional)\" paste a 229-character prefix, e.g. \"agent3-\" followed by 222 \"x\" (the field has no maxlength and accepts it silently).",
+        "Click \"Confirm\": the row \"agent3-xxxxxxxx...\" is added with status Draft.",
+        "Click \"Save\".",
+        "The Codes card shows a red error \"Ensure this value has at most 255 characters (it has 266).\" and a toast \"Couldn't save voucher — Fix the codes section and try again.\"; the voucher keeps unsaved changes and the new code is not stored."
+      ],
+      "reason": "Reproduced and judged to work as intended."
+    },
+    {
+      "name": "Unknown voucher address leaves the page on a permanent skeleton with a raw \"Invalid ID\" error",
+      "summary": "The page never finishes loading: it stays in the skeleton/placeholder state (voucher name, schedule fields and availability all grey blocks, Back/Save disabled) indefinitely, and the only feedback is a red toast \"Error / Invalid ID: does-not-exist. Expected: Voucher.\" with no way on but the sidebar. (on /discounts/vouchers/does-not-exist)",
+      "expected": "A page saying in plain words that the voucher does not exist (or cannot be found), with a way back to the vouchers list — not a raw internal error and a loading skeleton that never resolves.",
+      "actual": "The page never finishes loading: it stays in the skeleton/placeholder state (voucher name, schedule fields and availability all grey blocks, Back/Save disabled) indefinitely, and the only feedback is a red toast \"Error / Invalid ID: does-not-exist. Expected: Voucher.\" with no way on but the sidebar.",
+      "reproSteps": [
+        "Sign in as admin@example.com / admin.",
+        "Open the address /discounts/vouchers/does-not-exist directly (or any voucher id that does not exist).",
+        "Look at the page: the voucher form stays as grey skeleton placeholders and the toast \"Error — Invalid ID: does-not-exist. Expected: Voucher.\" appears.",
+        "Wait several seconds / reload: the skeleton and the raw error message stay."
+      ],
+      "reason": "Reproduced and judged to work as intended."
+    },
+    {
+      "name": "Switching a voucher from Free shipping to Entire order keeps its country restriction but the saved voucher shows no Countries section",
+      "summary": "After the reload the voucher's header reads \"Entire order\" and its navigation has no Countries section, but choosing \"Free shipping\" in Discount (without saving) brings the Countries section back showing \"Valid in 1 country\" — the Poland restriction was kept on the voucher. A staff member working on this entire-order voucher can neither see nor remove that restriction. (on /discounts/vouchers/{id})",
+      "expected": "Either the country restriction is cleared (or clearly declared as still applying) when the scope changes away from Free shipping, or the Countries information stays visible on the saved voucher so its restriction can be seen and changed.",
+      "actual": "After the reload the voucher's header reads \"Entire order\" and its navigation has no Countries section, but choosing \"Free shipping\" in Discount (without saving) brings the Countries section back showing \"Valid in 1 country\" — the Poland restriction was kept on the voucher. A staff member working on this entire-order voucher can neither see nor remove that restriction.",
+      "reproSteps": [
+        "Sign in as admin@example.com / admin and open /discounts/vouchers/add",
+        "Add the manual code 'agent10-ship-pl', assign both channels, pick the scope 'Free shipping', open Countries > Assign, tick 'Poland' and press 'Assign', type the Voucher Name 'agent10-ship-pl' and Save",
+        "On the saved voucher open Discount, choose 'Entire order', enter 10 for Channel-PLN and 15 for Channel-USD and press Save ('Voucher updated')",
+        "Reload the page: the header badge reads 'Entire order' and the left navigation lists Details, Codes, Discount, Requirements, Limits — no Countries",
+        "Click Discount and choose 'Free shipping' again (do not save); a Countries entry appears in the left navigation — open it and it says 'Valid in 1 country'"
+      ],
+      "reason": "Reproduced and judged to work as intended."
+    },
+    {
+      "name": "Schedule error \"End date cannot be before the start date.\" stays on screen after the dates are corrected",
+      "summary": "The error text 'End date cannot be before the start date.' and the red border on End Date stay on screen after the value is corrected to a valid one. On the create page Save then succeeded and the voucher was created (toast 'Voucher created') while the error was still shown; only a page reload clears it. (on /discounts/vouchers/add and /discounts/vouchers/Vm91Y2hlcjo1)",
+      "expected": "When the end date/time is corrected to a value after the start, the validation message and the red field highlight disappear immediately (or at the latest on the next save attempt), and the panel shows no error.",
+      "actual": "The error text 'End date cannot be before the start date.' and the red border on End Date stay on screen after the value is corrected to a valid one. On the create page Save then succeeded and the voucher was created (toast 'Voucher created') while the error was still shown; only a page reload clears it.",
+      "reproSteps": [
+        "Open /discounts/vouchers/add (signed in as admin@example.com).",
+        "In the Schedule panel set Start Date 12/31/2025 and End Date 01/01/2025 (end before start), then correct the values to a valid range: Start Date 06/15/2027 10:00 AM, End Date 06/15/2027 11:00 AM.",
+        "Click Save (or, on an existing voucher, change End Hour to 09:00 AM, click Save, then change End Hour back to 11:00 AM).",
+        "Read the Schedule panel: the red error 'End date cannot be before the start date.' is still displayed and the End Date field is still highlighted red, although the end is now after the start."
+      ],
+      "reason": "Verified that once a valid date/time range is entered and Save is clicked, both the validation message and the red field highlight clear cleanly without requiring a page reload."
+    },
+    {
+      "name": "Voucher save leaves channel and schedule edits unsaved without feedback",
+      "summary": "On Single Use Vouchers starting with 'Unsaved changes: Channels', editing the start schedule and repeatedly clicking Save leaves 'Unsaved changes: Schedule, Channels' with no error or confirmation.",
+      "expected": "Clicking Save persists valid edits and clears the unsaved changes indicator, or displays an error or validation message explaining why saving cannot complete.",
+      "actual": "Repeated Save clicks leave 'Unsaved changes: Schedule, Channels' and the Save button enabled, with no save confirmation or visible error or validation message on the page.",
+      "reproSteps": [
+        "As fixture administrator open Single Use Vouchers.",
+        "Remove Channel-USD through Manage Availability, confirm and save.",
+        "Remove Channel-PLN, confirm zero channels and save; reload.",
+        "Manage availability, select all channels, confirm two channels and Save.",
+        "Set start date to 2026-12-01 and start hour to 12:30 and Save.",
+        "Click Save again and wait; inspect the bottom bar and all-page feedback."
+      ],
+      "reason": "Unable to save unless discount value is added, scrolling down shows the inline validation error on the discount amount"
     }
   ]
 }

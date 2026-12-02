@@ -1925,6 +1925,72 @@
         "Press Ctrl+Enter while the editor is empty."
       ],
       "severity": 3
+    },
+    {
+      "name": "Number variable saves a text default that breaks the question on open",
+      "summary": "Setting a Number variable's default value to abc lets the question be saved, and reopening the saved question applies abc automatically and fails with For input string: \"abc\".",
+      "expected": "A Number variable's default value should be numeric, rejecting non-numeric input like abc before saving.",
+      "actual": "The question saves with abc as the Number variable's default value, and reopening the saved question shows Price: abc with the query error For input string: \"abc\".",
+      "reproSteps": [
+        "As the fixture user, open New > SQL query and choose Sample Database.",
+        "Enter `SELECT CAST({{price}} AS DECIMAL(10,2)) AS PRICE_INPUT, CAST({{price}} AS DECIMAL(10,2)) * 2 AS DOUBLE_PRICE`.",
+        "Set the Price variable type to Number. Set its Default filter widget value to `0`, press Enter, and run to see two zero values.",
+        "Replace the default value with `abc`, press Enter, and run.",
+        "Save with a unique name. Reopen the saved question without the `price` URL parameter and inspect the results."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Custom column accepts a numeric-to-text fallback that fails to run",
+      "summary": "The expression editor enables Done for coalesce([Discount], \"none\"), but running the Orders question fails with a data conversion error instead of identifying the incompatible argument while editing.",
+      "expected": "The editor should flag the incompatible text fallback for a numeric field before accepting the formula, or the query should execute with a consistent supported output type.",
+      "actual": "Done accepts the expression. Visualize shows “There was a problem with your question,” and expanded details say “Data conversion error converting \"none\".”",
+      "reproSteps": [
+        "Open a new query-builder question on Sample Database → Orders.",
+        "Add a custom column with expression coalesce([Discount], \"none\") and name it QA Discount Fallback.",
+        "Click the enabled Done button. Click Visualize, then Show error details."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Greater-than price filter includes a row displaying the boundary value",
+      "summary": "Filtering Products to Price greater than 88.3 returns Ergonomic Silk Coat with displayed Price 88.3. The filter pill confirms the strict greater-than comparison.",
+      "expected": "The displayed prices should satisfy Price greater than 88.3; a row displaying 88.3 should not appear, or additional precision should make its match understandable.",
+      "actual": "Ergonomic Silk Coat appears with displayed Price 88.3 alongside three rows with prices above 88.3 (93.22, 95.61, and 92.65); underlying precision is not visible.",
+      "reproSteps": [
+        "Open an unsaved Sample Database Products query as the fixture account.",
+        "Filter Title does not contain Marble with case sensitivity enabled, and Category is Gadget; sort Title ascending.",
+        "Add Price Between, then edit its operator to Greater than and enter 88.3.",
+        "Update filter and inspect the four returned rows."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "The starting-data search box treats \"%\" as a wildcard and lists every table and question",
+      "summary": "Typing a single \"%\" into the box replaces the list with every table, saved question and model in the app (agent6-renamed-1, agent6-copy-1, agent4-count-by-size, Release requests by region and category, People, Orders, Products, agent2-sql-lifecycle, Release requests, Number of Orders, Revenue …), the same as an empty search. The typed text is not matched literally. (on /question/notebook)",
+      "expected": "The picker should filter on the literal text, or say \"No search results\" for a character that appears in no name, as it does for \"zzzznothing\".",
+      "actual": "Typing a single \"%\" into the box replaces the list with every table, saved question and model in the app (agent6-renamed-1, agent6-copy-1, agent4-count-by-size, Release requests by region and category, People, Orders, Products, agent2-sql-lifecycle, Release requests, Number of Orders, Revenue …), the same as an empty search. The typed text is not matched literally.",
+      "reproSteps": [
+        "Go to /question/notebook (signed in as eval@momentic.ai).",
+        "In the 'Pick your starting data' panel, click the search box 'Search for tables and more...'.",
+        "Type a single percent sign '%' and wait for the list to update.",
+        "Compare with typing 'zzzznothing' in the same box, which correctly shows 'No search results'."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "SQL query with two saved-question sources returns wrong product count",
+      "summary": "A SQL query combining a filtered Products saved question and grouped Category Counts question returns WIDGET_COUNT 200 instead of 54. Both result columns display 200 even though the filtered source independently returns 54 products.",
+      "expected": "The single result row shows WIDGET_COUNT 54 and TOTAL_COUNT 200.",
+      "actual": "The result table shows WIDGET_COUNT 200 and TOTAL_COUNT 200; the data-table assertion confirmed these exact displayed values.",
+      "reproSteps": [
+        "As fixture user, create a saved SQL question selecting SELECT * FROM PUBLIC.PRODUCTS WHERE CATEGORY = 'Widget'; confirm it returns 54 rows (observed question 41).",
+        "Create a saved builder question using Products, Count grouped by Category; confirm category counts 42,53,51,54 (observed question 45).",
+        "Open New > SQL query in Sample Database.",
+        "Enter WITH products AS {{#41}}, counts AS {{#45}} SELECT (SELECT COUNT(*) FROM products) AS widget_count, (SELECT SUM(\"count\") FROM counts) AS total_count, replacing IDs with the created questions.",
+        "Run with Ctrl+Enter and switch to the bottom data-table view."
+      ],
+      "severity": 3
     }
   ]
 }
