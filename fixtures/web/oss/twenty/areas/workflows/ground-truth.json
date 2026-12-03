@@ -15,21 +15,6 @@
       ]
     },
     {
-      "name": "Rejected workflow version status drag leaves the card falsely displayed as Deactivated",
-      "severity": 1,
-      "summary": "Dragging an Active workflow version into Deactivated is rejected, but the board leaves the card in Deactivated with a false status until navigation or refresh.",
-      "expected": "After rejecting a workflow version status change, the board should keep or restore the card and its status badge to the saved Active state.",
-      "actual": "A toast says “This field cannot be updated directly on a workflow version,” yet the card remains in the Deactivated column and displays Deactivated. The saved version is still Active; opening its record or refreshing the board restores the correct display.",
-      "reproSteps": [
-        "Sign in as the fixture Admin user and open Workflows.",
-        "Create a uniquely named workflow, add a Launch manually trigger and a Delay action, then activate it.",
-        "Open Workflow Versions and create a uniquely named Kanban view grouped by Version status.",
-        "Filter the view to the new workflow, save the view, and reload the board. Verify the version card appears as Active.",
-        "Drag the Active version card into the Deactivated column.",
-        "Observe the rejection toast while the card remains in Deactivated with a Deactivated badge. Refresh the board and verify the card returns to Active."
-      ]
-    },
-    {
       "name": "Iterator silently loses pending edits when its settings panel is closed or changed quickly",
       "severity": 3,
       "summary": "Leaving the Iterator settings panel within its one-second save delay silently discards pending input edits, including an input-array selection or deletion of a literal item. A lost array selection can make the workflow complete without processing the intended loop.",
@@ -52,14 +37,25 @@
       "expected": "Discard Draft should delete the unpublished workflow version and return the editor to the active configuration. An open settings panel should close or refresh to that configuration, and subsequent edits should not silently restore discarded values.",
       "actual": "After discarding a draft whose Create Record action has Title Original, the canvas returns to Active but the open action panel still shows Original instead of the active Title Updated. Test without another edit creates Updated, and reopening the panel corrects its display. Editing only Body in the stale panel instead creates a new draft that restores Title Original; testing that new draft creates a Note with the discarded title.",
       "reproSteps": [
-        "Use a wide desktop viewport so Discard Draft is available in the workflow header without replacing the open settings panel.",
-        "Create a uniquely named workflow with Launch manually and Create Record > Notes, set Title to Original, and activate v1.",
-        "Edit the action Title to Updated and activate v2, leaving v1 archived.",
-        "Open archived v1 in Workflow Versions and choose Use as Draft.",
-        "Open the draft Create Record action settings, verify Title Original, and leave the panel open.",
-        "Click the header Discard Draft. Observe that the canvas shows Active while the panel still displays Original.",
-        "Without closing or reopening the panel, edit only Body and wait for the edit to save. Observe a new draft with the discarded Title Original restored.",
-        "Test the new draft and inspect the created Note: its Title is Original, although the only post-discard edit was to Body."
+        [
+          "Use a wide desktop viewport so Discard Draft is available in the workflow header without replacing the open settings panel.",
+          "Create a uniquely named workflow with Launch manually and Create Record > Notes, set Title to Original, and activate v1.",
+          "Edit the action Title to Updated and activate v2, leaving v1 archived.",
+          "Open archived v1 in Workflow Versions and choose Use as Draft.",
+          "Open the draft Create Record action settings, verify Title Original, and leave the panel open.",
+          "Click the header Discard Draft. Observe that the canvas shows Active while the panel still displays Original.",
+          "Without closing or reopening the panel, edit only Body and wait for the edit to save. Observe a new draft with the discarded Title Original restored.",
+          "Test the new draft and inspect the created Note: its Title is Original, although the only post-discard edit was to Body."
+        ],
+        [
+          "Sign in as a workspace administrator and create a fresh workflow with Launch manually and a Delay of 1 second. Activate it as the first version.",
+          "Edit that workflow’s Delay to 2 seconds to create a newer draft. Wait for saving to complete and load the edited draft in the editor.",
+          "Open version history and select the first version, verifying that its Delay is still 1 second.",
+          "Choose Use as Draft and confirm Override Draft when told a draft already exists.",
+          "In the returned draft editor, reopen Delay. Observe that Seconds still displays the old draft value 2 rather than restored value 1.",
+          "Without changing Seconds, change Minutes to 1 and allow saving to complete. Reload and reopen Delay; observe that Seconds 2 has been saved back along with the intentional Minutes edit.",
+          "As a control, fully reload immediately after Override Draft before editing any field; the restored 1-second setting displays correctly. Use as Draft without an existing draft also displays the copied settings correctly."
+        ]
       ]
     },
     {
@@ -84,13 +80,30 @@
       "expected": "See Runs from a specific workflow version should show only runs linked to that version. An untested v2 should show an empty run list rather than runs from v1.",
       "actual": "On two fresh workflows, v2 had an empty Runs relation but See Runs displayed the completed run from v1 with only a Workflow filter. Opening that run confirmed Workflow version v1. A manually applied v2 filter correctly returned no runs. Freshly loading a version page before See Runs also produced an unscoped workspace run list containing unrelated workflows.",
       "reproSteps": [
-        "Sign in as the fixture Admin user and create a uniquely named workflow with Launch manually and a Delay action set to 1 second.",
-        "Test the draft once to create a completed v1 run, then activate v1.",
-        "Change Delay to 2 seconds and activate the resulting v2 without testing it.",
-        "Open Workflow Versions, open this workflow’s v2, and verify its Runs relation is empty.",
-        "Click See Runs. Observe the v1 run appears; open it and verify its Workflow version is v1.",
-        "As a control, manually filter Workflow Runs by this workflow and its exact v2. The list correctly has no runs.",
-        "For the missing-workflow-scope variant, refresh a version detail page and then click See Runs. Observe that the resulting list can also include unrelated workflows’ runs."
+        [
+          "Sign in as the fixture Admin user and create a uniquely named workflow with Launch manually and a Delay action set to 1 second.",
+          "Test the draft once to create a completed v1 run, then activate v1.",
+          "Change Delay to 2 seconds and activate the resulting v2 without testing it.",
+          "Open Workflow Versions, open this workflow’s v2, and verify its Runs relation is empty.",
+          "Click See Runs. Observe the v1 run appears; open it and verify its Workflow version is v1.",
+          "As a control, manually filter Workflow Runs by this workflow and its exact v2. The list correctly has no runs.",
+          "For the missing-workflow-scope variant, refresh a version detail page and then click See Runs. Observe that the resulting list can also include unrelated workflows’ runs."
+        ],
+        [
+          "Sign in as the fixture Admin user. Create two uniquely named workflows A and B with Launch manually and a one-second Delay; test each to create a completed run.",
+          "Return to Workflows and reload the list. Do not open either workflow record before using the list action.",
+          "Select only A using its row checkbox, then click the header See Runs action.",
+          "Observe that Workflow Runs has no Workflow filter and includes B or other unrelated workflows’ runs.",
+          "Repeat from a freshly loaded Workflows list with B selected alone to verify the same missing scope.",
+          "As a control, open A’s workflow record first, return to the list, select A and click See Runs. The resulting list correctly filters to A."
+        ],
+        [
+          "Sign in as the fixture Admin user. Create two uniquely named workflows A and B with Launch manually and a one-second Delay; test each to create a completed run.",
+          "Return to Workflows and reload the list. Do not open either workflow record before using the list action.",
+          "Select A and B in the list and use the offered See Runs action.",
+          "Observe that Workflow Runs can omit workflow filtering or show only the first selected workflow rather than respecting the selection.",
+          "As a control, open A’s workflow record first, return to the list, select A and click See Runs. The resulting list correctly filters to A."
+        ]
       ]
     },
     {
@@ -154,30 +167,6 @@
         "Observe that the Expected Body editor still displays the custom JSON.",
         "Close and reopen the trigger panel or refresh. Observe that Expected Body has been overwritten with {\"message\":\"Workflow was started\"} while the method remains POST.",
         "As a control, save the custom body again, open the method menu and dismiss it without choosing an option. Refresh and verify the custom body remains."
-      ]
-    },
-    {
-      "name": "See Runs from a freshly loaded Workflows selection loses the selected workflow filter",
-      "severity": 3,
-      "summary": "Selecting a workflow in a freshly loaded Workflows list and clicking See Runs can open the unfiltered workspace run list, including runs from unrelated workflows.",
-      "expected": "See Runs for a selected workflow should show only that workflow’s runs. The action should not silently ignore selected workflows; if it supports only one workflow, it should be unavailable for multiple selections.",
-      "actual": "After freshly loading the Workflows list, selecting one workflow and clicking See Runs navigates to Workflow Runs without a Workflow filter, showing runs from unrelated workflows. Opening the workflow record first allows the single-selection shortcut to filter correctly. With two workflows selected, the offered action can show all runs or filter only the first selected workflow.",
-      "reproSteps": [
-        [
-          "Sign in as the fixture Admin user. Create two uniquely named workflows A and B with Launch manually and a one-second Delay; test each to create a completed run.",
-          "Return to Workflows and reload the list. Do not open either workflow record before using the list action.",
-          "Select only A using its row checkbox, then click the header See Runs action.",
-          "Observe that Workflow Runs has no Workflow filter and includes B or other unrelated workflows’ runs.",
-          "Repeat from a freshly loaded Workflows list with B selected alone to verify the same missing scope.",
-          "As a control, open A’s workflow record first, return to the list, select A and click See Runs. The resulting list correctly filters to A."
-        ],
-        [
-          "Sign in as the fixture Admin user. Create two uniquely named workflows A and B with Launch manually and a one-second Delay; test each to create a completed run.",
-          "Return to Workflows and reload the list. Do not open either workflow record before using the list action.",
-          "Select A and B in the list and use the offered See Runs action.",
-          "Observe that Workflow Runs can omit workflow filtering or show only the first selected workflow rather than respecting the selection.",
-          "As a control, open A’s workflow record first, return to the list, select A and click See Runs. The resulting list correctly filters to A."
-        ]
       ]
     },
     {
@@ -326,22 +315,6 @@
       ]
     },
     {
-      "name": "Override Draft leaves stale settings that a later edit saves over restored values",
-      "severity": 3,
-      "summary": "Use as Draft followed by Override Draft correctly replaces an existing draft on the server, but the editor retains the old draft settings and later writes them back when another field is edited.",
-      "expected": "After overriding the current draft with a selected historical version, the editor should show that restored version’s values and subsequent edits should preserve its other restored settings.",
-      "actual": "A selected version has Delay Seconds 1 and the old draft has Seconds 2. Override Draft restores 1 server-side, but reopening Delay in the returned editor still shows 2. Editing only another duration field saves the stale Seconds 2 back, and the unintended value persists after reload.",
-      "reproSteps": [
-        "Sign in as a workspace administrator and create a fresh workflow with Launch manually and a Delay of 1 second. Activate it as the first version.",
-        "Edit that workflow’s Delay to 2 seconds to create a newer draft. Wait for saving to complete and load the edited draft in the editor.",
-        "Open version history and select the first version, verifying that its Delay is still 1 second.",
-        "Choose Use as Draft and confirm Override Draft when told a draft already exists.",
-        "In the returned draft editor, reopen Delay. Observe that Seconds still displays the old draft value 2 rather than restored value 1.",
-        "Without changing Seconds, change Minutes to 1 and allow saving to complete. Reload and reopen Delay; observe that Seconds 2 has been saved back along with the intentional Minutes edit.",
-        "As a control, fully reload immediately after Override Draft before editing any field; the restored 1-second setting displays correctly. Use as Draft without an existing draft also displays the copied settings correctly."
-      ]
-    },
-    {
       "name": "Duplicating an automatically laid-out workflow stacks copied action nodes",
       "severity": 1,
       "summary": "Duplicating a supported workflow without stored action positions, including seeded Quick Lead, gives copied action nodes the same canvas position so they obscure one another.",
@@ -413,34 +386,6 @@
         "Click Submit. After the run completes, open the Form step Output and observe an empty result with no Sales status answer.",
         "Run the same form again, explicitly click New in the dropdown, then Submit. Observe the completed output contains salesStatus: NEW.",
         "Activate the valid workflow and launch it through the Command Menu. Leave the displayed New untouched and Submit; the completed Form result is again empty."
-      ]
-    },
-    {
-      "name": "Historical Delay Delete and Duplicate controls modify the current workflow draft",
-      "severity": 3,
-      "summary": "Delay inspectors in completed runs and archived workflow versions expose Delete and Duplicate despite being read-only. These actions create or change the current workflow draft instead of editing the displayed historical graph.",
-      "expected": "Read-only run and historical-version inspectors should not expose step mutation controls. Editing from a historical version should require an explicit Use as draft transition and target the version the user chose to edit.",
-      "actual": "A completed run shows disabled Delay fields but enabled Delete and Options controls. Deleting the historical Delay creates or updates the current draft with that step removed, while the run graph remains unchanged. Archived-version Delete and Duplicate likewise target current configuration; a duplicate can use the current Delay value rather than the historical value displayed. Changes persist after successful mutation responses, navigation, and reload. The published active version and historical records remain unchanged.",
-      "reproSteps": [
-        [
-          "Sign in as a workspace administrator and create an owned workflow with a Launch manually trigger and a short Delay. Allow saving to complete, activate the workflow, and complete a run.",
-          "Open the completed run, select its Delay node, and open the Node tab. Observe disabled settings alongside enabled Delete and Options controls.",
-          "Click Delete in that historical Delay inspector. The historical run graph still contains its Delay.",
-          "Use See Workflow to open current configuration. Observe a new draft, or a change to an existing draft, with the Delay removed. Reload and confirm the draft change persists.",
-          "As controls, inspecting history without using the mutation controls preserves configuration, and the historical Trigger inspector hides those mutation controls."
-        ],
-        [
-          "Sign in as a workspace administrator and create an owned workflow with a Launch manually trigger and a short Delay. Allow saving to complete, activate the workflow, and complete a run.",
-          "Publish a second version with a changed Delay duration so the first version becomes archived. Open the archived version and its Delay inspector.",
-          "Choose Options > Duplicate from the archived Delay. Observe a duplicate added to the current draft, using current Delay settings rather than necessarily the historical settings.",
-          "As controls, inspecting history without using the mutation controls preserves configuration, and the historical Trigger inspector hides those mutation controls."
-        ],
-        [
-          "Sign in as a workspace administrator and create an owned workflow with a Launch manually trigger and a short Delay. Allow saving to complete, activate the workflow, and complete a run.",
-          "Publish a second version with a changed Delay duration so the first version becomes archived. Open the archived version and its Delay inspector.",
-          "Click Delete from the archived Delay inspector. Open the current workflow draft and confirm the corresponding current-draft step was removed.",
-          "As controls, inspecting history without using the mutation controls preserves configuration, and the historical Trigger inspector hides those mutation controls."
-        ]
       ]
     },
     {
@@ -730,11 +675,25 @@
       "expected": "Typing a supported negative decimal should preserve its sign through intermediate input and submit the same negative value that whole-value entry successfully submits.",
       "actual": "Sequential keyboard entry of -0.005 with ordinary pauses displays -, then 0 after the next key, and finally positive 0.005. Completed Form output records positive 0.005. Entering the complete -0.005 value at once submits the correct negative value, and negative-integer and positive-fraction controls work. This accepted scope excludes scientific-notation expectations and untested downstream monetary or record damage.",
       "reproSteps": [
-        "Sign in as Tim Apple and create a uniquely named workflow with Launch manually and a Form containing a Number field. Test the workflow to open its answer form.",
-        "Focus the empty Number field. Type -, 0, ., 0, 0, 5 sequentially with roughly 200 to 300 milliseconds between keys.",
-        "Observe the initial minus sign disappear when the intermediate -0 is rewritten as 0, leaving positive 0.005 after typing finishes.",
-        "Submit and inspect the completed run's Form Output. Confirm its numeric answer is positive 0.005.",
-        "Repeat in a fresh test run. As controls, enter the complete -0.005 value at once and submit; it remains negative. Negative integers such as -5 or -12 and a positive fraction such as 123.45 also submit correctly."
+        [
+          "Sign in as Tim Apple and create a uniquely named workflow with Launch manually and a Form containing a Number field. Test the workflow to open its answer form.",
+          "Focus the empty Number field. Type -, 0, ., 0, 0, 5 sequentially with roughly 200 to 300 milliseconds between keys.",
+          "Observe the initial minus sign disappear when the intermediate -0 is rewritten as 0, leaving positive 0.005 after typing finishes.",
+          "Submit and inspect the completed run's Form Output. Confirm its numeric answer is positive 0.005.",
+          "Repeat in a fresh test run. As controls, enter the complete -0.005 value at once and submit; it remains negative. Negative integers such as -5 or -12 and a positive fraction such as 123.45 also submit correctly."
+        ],
+        [
+          "Create a manual workflow with a Code action whose parameters include an unrestricted number, and wait for its generated input.",
+          "In the empty generated input, type -, 0, ., 2, 5 one key at a time with ordinary pauses. Observe the minus disappear at the intermediate -0.",
+          "Wait for saving, reload and reopen the action. Observe the saved positive 0.25. Repeat with a fresh workflow; a nested numeric parameter also reproduces.",
+          "Compare ordinary entry of -1.25 and 0.25 and whole-value entry of -0.25, which preserve the intended values."
+        ],
+        [
+          "Create an owned manual workflow with a Number Form answer and a Filter on that answer using Greater than or equal.",
+          "In the empty numeric threshold, type -0.4 sequentially, allowing the intermediate -0 value to render. Leave the field and let saving finish.",
+          "Reopen after reload and observe positive 0.4; repeat on a fresh workflow.",
+          "Compare complete-value negative replacement and a negative nonzero integer. Run with an answer between the intended negative and saved positive thresholds and compare the corrected negative control."
+        ]
       ],
       "severity": 3
     },
@@ -828,19 +787,6 @@
         "Enter abc in the Number field, then replace it with 42.125.",
         "Press Ctrl+Enter twice while the Form is open and observe that it does not submit despite the advertised shortcut.",
         "Click Submit and confirm that the run completes."
-      ]
-    },
-    {
-      "name": "Send Email expanded Body editor does not close using Back to Send Email at mobile width",
-      "severity": 3,
-      "summary": "The expanded Send Email Body editor remains open after its Back to Send Email link is clicked at mobile width.",
-      "expected": "Back to Send Email should close the expanded Body editor and restore the action configuration, including To and Subject.",
-      "actual": "At 390×844, clicking Back to Send Email by its link target and by coordinates left the expanded Body editor visible and To and Subject unavailable.",
-      "reproSteps": [
-        "Create a fresh manual workflow with a Send Email action and enter a line of Body text.",
-        "Set the viewport to 390×844 and expand Body.",
-        "Click Back to Send Email.",
-        "Observe that the expanded editor remains open and To and Subject are not visible."
       ]
     },
     {
@@ -944,6 +890,12 @@
           "Change Is to Is not without editing the value. Wait for saving to complete. Observe that the input still displays the member ID.",
           "Close and reopen the condition panel. Observe the value is empty; the operator change already cleared it before Test or any later navigation.",
           "Re-enter the member ID without changing the operator, allow saving to finish, and reopen to confirm the corrected saved value."
+        ],
+        [
+          "Create a manual workflow with Filter: Workspace Member Id Is the current member ID, followed by a Create Record action. Save and Test to verify the Filter passes and the action executes.",
+          "Open the Filter field picker and explicitly reselect the current Workspace Member Id field. Observe the same Is condition and member ID remain visible.",
+          "Wait for the edit to save and Test again. The saved flow uses an empty comparison, the Filter returns false and the downstream action is skipped.",
+          "Reopen the Filter or reload to reveal the empty comparison. Re-enter the member ID and Test to restore the passing result; merely opening and dismissing the picker preserves it."
         ]
       ]
     },
@@ -1052,21 +1004,6 @@
           "Click the mapped chip’s Remove variable X and observe that the chip stays unchanged. Wait and reopen the saved configuration to confirm it remains mapped.",
           "Controls: choose No record from Delete Record’s dropdown to clear it, or use the equivalent Record ID removal X in Create or Update Record; these controls work."
         ]
-      ]
-    },
-    {
-      "name": "Skipping a nested Iterator stalls the outer loop and leaves downstream actions unstarted",
-      "severity": 3,
-      "summary": "A Filter that skips a nested Iterator prevents its completion handoff to the outer loop, leaving the server run Running and later actions unstarted.",
-      "expected": "Skipping a nested loop after a nonmatching Filter should allow the outer loop to advance and eventually complete.",
-      "actual": "The Filter is Stopped, nested Iterator and body are Skipped, its completed-path action is Not started, and the outer Iterator and stored workflow run remain Running. Stalls persisted across reload and for multiple minutes.",
-      "reproSteps": [
-        "Create a manual workflow with an outer Iterator over three items.",
-        "Inside its loop, configure a Filter followed by a nested Iterator with valid loop-body and completed-path connections. Use ordinary nonzero Delays as harmless actions.",
-        "Configure the Filter so at least one outer item does not match, save and test.",
-        "Observe that the nonmatching Filter skips the nested Iterator but the outer loop does not advance; later actions remain unstarted and the server run remains Running after waiting and reloading.",
-        "Controls: remove the nested Iterator and confirm all outer items finish; alternatively let all items pass the Filter and confirm the nested iterations complete.",
-        "Variation: allow only the first outer item to pass; it completes, then execution stalls on the next nonmatch."
       ]
     },
     {
@@ -1377,19 +1314,6 @@
       ]
     },
     {
-      "name": "Typing a negative fractional Code input loses its sign and saves a positive value",
-      "severity": 3,
-      "summary": "Sequential typing of a Code parameter between -1 and 0 converts its intermediate -0 to 0, saving the completed number with the wrong sign.",
-      "expected": "Supported negative Code parameters should retain their sign during ordinary typing and save the same value as whole-value entry.",
-      "actual": "Typing -0.25 with ordinary pauses displays positive 0.25, which remains saved after reload. Top-level and nested parameters reproduce. Negative values at or below -1, positive fractions and whole-value negative-fraction entry work.",
-      "reproSteps": [
-        "Create a manual workflow with a Code action whose parameters include an unrestricted number, and wait for its generated input.",
-        "In the empty generated input, type -, 0, ., 2, 5 one key at a time with ordinary pauses. Observe the minus disappear at the intermediate -0.",
-        "Wait for saving, reload and reopen the action. Observe the saved positive 0.25. Repeat with a fresh workflow; a nested numeric parameter also reproduces.",
-        "Compare ordinary entry of -1.25 and 0.25 and whole-value entry of -0.25, which preserve the intended values."
-      ]
-    },
-    {
       "name": "Fractional scheduled hour overwrites a valid saved schedule with an invalid cron value",
       "severity": 3,
       "summary": "The scheduled trigger hour accepts and saves 1.5 despite promising an integer; the invalid value persists after reload and prevents the schedule preview from operating.",
@@ -1638,19 +1562,6 @@
       ]
     },
     {
-      "name": "Reselecting a workflow condition field clears its saved comparison while displaying the old value",
-      "severity": 3,
-      "summary": "Reselecting the current field can conceal an empty saved comparison and make a workflow Filter execute differently from its visible condition.",
-      "expected": "The comparison shown in the editor should match the condition saved and executed after field reselection.",
-      "actual": "After reselecting Workspace Member Id, the comparison input still shows the previous text or valid member ID, but the saved comparison is empty. Is can remain Is, leaving the panel visually unchanged. A Test then rejects the matching member and skips the downstream action. Reopening or reloading reveals the empty comparison.",
-      "reproSteps": [
-        "Create a manual workflow with Filter: Workspace Member Id Is the current member ID, followed by a Create Record action. Save and Test to verify the Filter passes and the action executes.",
-        "Open the Filter field picker and explicitly reselect the current Workspace Member Id field. Observe the same Is condition and member ID remain visible.",
-        "Wait for the edit to save and Test again. The saved flow uses an empty comparison, the Filter returns false and the downstream action is skipped.",
-        "Reopen the Filter or reload to reveal the empty comparison. Re-enter the member ID and Test to restore the passing result; merely opening and dismissing the picker preserves it."
-      ]
-    },
-    {
       "name": "A stale schedule hour from valid typing is persisted by a later minute edit",
       "severity": 3,
       "summary": "Typing a valid two-digit schedule hour can restore a stale prefix; editing only minutes then saves the wrong hour.",
@@ -1674,19 +1585,6 @@
         "Change Seconds, press Tab and inspect the focused input. Wait before reloading.",
         "Reload the workflow and reopen Delay; compare the old duration. Repeat on a fresh workflow.",
         "As a control, change the duration and click another field before reloading; verify that edit persists."
-      ]
-    },
-    {
-      "name": "Workflow Update Record ignores saved No record for a Person’s Company",
-      "severity": 3,
-      "summary": "An Update Record action saves Company as No record but a successful run leaves the Person linked to the previous Company.",
-      "expected": "A completed Update Record action applies its saved No record choice by clearing the selected Person’s Company relation.",
-      "actual": "The saved action contains companyId:null with Company selected for update. The run and step report success, but the output and refreshed Person retain the old Company. Assigning a different Company works; another selected field can update in the same step while Company remains unchanged.",
-      "reproSteps": [
-        "Create disposable Companies and People with existing Company links. Build a manual workflow with Update Record targeting one Person.",
-        "Select Company under Fields to update and choose No record in its picker. Close the editor, reload and confirm the saved choice.",
-        "Run the workflow and compare the Update Record result and refreshed Person’s Company with the requested clear.",
-        "Repeat for a fresh Person. Compare a non-null Company assignment and an ordinary record clear control."
       ]
     },
     {
@@ -1843,19 +1741,6 @@
       ]
     },
     {
-      "name": "Typing a negative fraction saves a positive Filter threshold",
-      "severity": 3,
-      "summary": "Sequentially typing a negative fraction such as -0.4 into a numeric Filter threshold can display and save 0.4. Reopening after reload retains the positive value on two fresh workflows. A run using the incorrectly positive threshold evaluates differently from the corrected negative control.",
-      "expected": "Ordinary entry of a supported signed threshold should preserve its numeric meaning when saved.",
-      "actual": "Sequentially typing a negative fraction such as -0.4 into a numeric Filter threshold can display and save 0.4. Reopening after reload retains the positive value on two fresh workflows. A run using the incorrectly positive threshold evaluates differently from the corrected negative control.",
-      "reproSteps": [
-        "Create an owned manual workflow with a Number Form answer and a Filter on that answer using Greater than or equal.",
-        "In the empty numeric threshold, type -0.4 sequentially, allowing the intermediate -0 value to render. Leave the field and let saving finish.",
-        "Reopen after reload and observe positive 0.4; repeat on a fresh workflow.",
-        "Compare complete-value negative replacement and a negative nonzero integer. Run with an answer between the intended negative and saved positive thresholds and compare the corrected negative control."
-      ]
-    },
-    {
       "name": "Workflow Create Record strips a significant leading zero from phone numbers",
       "severity": 3,
       "summary": "In a People Create Record action, selecting Italy +39 and entering 0669812345 changes the phone input to 669812345. The altered digits persist after saving and reload on two fresh workflows. A completed test creates a Person containing +39 669812345.",
@@ -1950,19 +1835,6 @@
         "Delete Search Records. Use the plus control on the now-empty Iterator loop edge and select Create Record.",
         "Observe Create Record overlapping the Iterator card. Reopen the workflow and confirm the placement remains. Configure Create Record for an owned Note and test; the completed run also displays overlapping cards.",
         "Compare a fresh Iterator where Create Record is chosen from the initial Add an Action placeholder without deleting a loop action; the cards are positioned separately."
-      ]
-    },
-    {
-      "name": "Workflow Test runs the saved numeric value while a rejected replacement remains displayed",
-      "severity": 1,
-      "summary": "An invalid numeric replacement remains visible in Create Record while Test executes the earlier saved value, making the displayed draft misleading.",
-      "expected": "The editor should make clear that rejected numeric text is unsaved and Test will execute the previous accepted value, or require resolving the draft before testing.",
-      "actual": "The Create Record editor displays invalid numeric text and Invalid number. Test can still complete using saved null or the previous valid amount; it does not execute or save the invalid text.",
-      "reproSteps": [
-        "Create a manual workflow with a Companies Create Record action, a unique Name and Annual Revenue currency USD.",
-        "Enter abc into Amount Micros and leave the invalid draft visible. Run Test.",
-        "Inspect the successful output: the Company is created with the previously saved amount, such as null.",
-        "Control: save a valid numeric amount, then replace its displayed text with 12oops. Test uses the valid saved amount while the invalid replacement remains displayed."
       ]
     },
     {

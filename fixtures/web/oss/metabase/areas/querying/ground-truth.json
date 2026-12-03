@@ -7,9 +7,18 @@
       "expected": "Switching flows should warn before discarding an unsaved question.",
       "actual": "Starting another question flow abandons a visibly unsaved question without warning the user that their edits will be lost.",
       "reproSteps": [
-        "Start a new question from Sample Database > Orders and make an edit so Save is enabled.",
-        "Open the global New menu and start a SQL query.",
-        "See the application switch flows immediately without warning about the unsaved question."
+        [
+          "Start a new question from Sample Database > Orders and make an edit so Save is enabled.",
+          "Open the global New menu and start a SQL query.",
+          "See the application switch flows immediately without warning about the unsaved question."
+        ],
+        [
+          "As Harbor, create a new SQL query using Sample Database: SELECT ID FROM ORDERS ORDER BY ID LIMIT 3. Run it and save with a unique QA-SQL name.",
+          "Open its editor and replace SQL with SELECT ID FROM ORDERS ORDER BY ID LIMIT 4 without running or saving.",
+          "Optional comparison: click the home logo; observe Discard your changes? and click Cancel to retain LIMIT 4.",
+          "Click the saved question name beside Started from in the top breadcrumb.",
+          "Reopen the editor and inspect the SQL."
+        ]
       ]
     },
     {
@@ -133,10 +142,23 @@
       "expected": "Contains '_' should match category text containing a literal underscore, not categories such as Gizmo, Gadget, Widget or Doohickey.",
       "actual": "The applied Category contains _ filter returns 200 rows. Visible rows include Gizmo, Doohickey, Gadget and Widget, none containing an underscore.",
       "reproSteps": [
-        "Start a new question in the notebook using Sample Database > Products.",
-        "Add a Category filter, select Contains, enter a single underscore (_) and leave Case sensitive unchecked.",
-        "Add the filter and click Visualize.",
-        "Observe 200 returned rows including categories Gizmo, Gadget, Doohickey and Widget."
+        [
+          "Start a new question in the notebook using Sample Database > Products.",
+          "Add a Category filter, select Contains, enter a single underscore (_) and leave Case sensitive unchecked.",
+          "Add the filter and click Visualize.",
+          "Observe 200 returned rows including categories Gizmo, Gadget, Doohickey and Widget."
+        ],
+        [
+          "Create a new Sample Database Products notebook question as the primary test user.",
+          "Add a Category filter, choose Ends with, enter % as the sole value and apply the filter.",
+          "Click Visualize and inspect Category values and the row count."
+        ],
+        [
+          "From Home choose New > SQL query and Sample Database. Create a fresh worker-prefixed question with SQL: SELECT CATEGORY, COUNT(*) AS TOTAL FROM PRODUCTS WHERE 1=1 [[AND {{category_filter}}]] GROUP BY CATEGORY ORDER BY CATEGORY.",
+          "Open Variables settings. Change category_filter to Field Filter, mapped to Products > Category. Set Filter widget type to String starts with; keep input box.",
+          "Apply G and run: Gadget 53 and Gizmo 51 appear.",
+          "Edit the parameter, remove G, enter %, press Enter, Update filter and run."
+        ]
       ]
     },
     {
@@ -300,11 +322,20 @@
       "expected": "Entering 2024-02-29 in the date picker input should select and retain February 29, 2024.",
       "actual": "Typing 2024-02-29 into the date picker input changes the value to February 28, 2024 and selects day 28 on the calendar.",
       "reproSteps": [
-        "Open New > SQL query on Sample Database.",
-        "Enter SELECT {{label}} AS label, {{chosen_day}} AS chosen_date, {{label}} AS repeated_label.",
-        "Set label Text default to O'Reilly & café and chosen_day type to Date.",
-        "Open chosen_day default filter widget value, type 2024-02-29 in the Date input and move focus with Tab.",
-        "Observe the picker changes the entry to February 28, 2024; applying the filter and running the query also returns February 28, 2024."
+        [
+          "Open New > SQL query on Sample Database.",
+          "Enter SELECT {{label}} AS label, {{chosen_day}} AS chosen_date, {{label}} AS repeated_label.",
+          "Set label Text default to O'Reilly & café and chosen_day type to Date.",
+          "Open chosen_day default filter widget value, type 2024-02-29 in the Date input and move focus with Tab.",
+          "Observe the picker changes the entry to February 28, 2024; applying the filter and running the query also returns February 28, 2024."
+        ],
+        [
+          "Use a browser timezone behind UTC, such as America/Los_Angeles.",
+          "Create a fresh QA-DATE question using Sample Database > Orders in the notebook builder.",
+          "Add a Created At filter, choose Fixed date range, then On.",
+          "Type 2026-01-02 into Date and move focus out of the field.",
+          "Observe the Date field and selected calendar day."
+        ]
       ]
     },
     {
@@ -542,11 +573,20 @@
       "expected": "Notebook should show all active filtering stages, including retained Count filter, so users can understand and edit the query.",
       "actual": "After replacing joined table, notebook omits the downstream Count filter, yet results still apply it and show No results. Result-view filter chip exposes Count between 4500 and 5000. Default multimodal assertion confirmed no Filter stage or Count-range filter anywhere in notebook.",
       "reproSteps": [
-        "Create Orders query with right outer Products join on Product ID=ID; summarize Count by Products Category.",
-        "Add subsequent filter Count between 4500 and 5000.",
-        "In notebook change joined Products table to People. Default condition becomes Orders User ID=People ID and Category grouping clears.",
-        "Visualize: No results. Show filters in result header: Count is between 4500 and 5000 remains active.",
-        "Reopen Editor: notebook ends at Count summary, without displaying the active downstream filter."
+        [
+          "Create Orders query with right outer Products join on Product ID=ID; summarize Count by Products Category.",
+          "Add subsequent filter Count between 4500 and 5000.",
+          "In notebook change joined Products table to People. Default condition becomes Orders User ID=People ID and Category grouping clears.",
+          "Visualize: No results. Show filters in result header: Count is between 4500 and 5000 remains active.",
+          "Reopen Editor: notebook ends at Count summary, without displaying the active downstream filter."
+        ],
+        [
+          "Create an own Orders question with a custom column coalesce([Discount], 0), then summarize its sum.",
+          "Add a custom-column stage after Summarize, named QA-COL Later Ratio, with coalesce([Sum of the discount custom column] / 0, 99), and Visualize.",
+          "Use Filter > Summaries > QA-COL Later Ratio and apply Between 98 and 100. The result is one row with 99; changing the upper bound to 98 produces No results, and restoring 100 returns the row.",
+          "Save the question, refresh, and expand the filter-count badge to see the saved between-98-and-100 condition.",
+          "Open Editor and inspect all notebook stages."
+        ]
       ]
     },
     {
@@ -599,10 +639,19 @@
       "expected": "After saving a native query, the newly created saved question page should be in a saved state without displaying a Save button or prompting beforeunload warnings upon navigating away.",
       "actual": "Immediately after saving, the question page still displayed a Save button in the header, and attempting to navigate away/reload triggered an unsaved changes confirmation dialog (before the reload cleared the dirty state and revealed the expanded reference in the editor).",
       "reproSteps": [
-        "Using Sample Database, create and save a SQL source question: SELECT CATEGORY, COUNT(*) + 1 AS PRODUCT_COUNT FROM PRODUCTS GROUP BY CATEGORY ORDER BY CATEGORY. Note its question ID.",
-        "New > SQL query: enter SELECT * FROM {{#<source ID>}} WHERE PRODUCT_COUNT BETWEEN 50 AND 53 (using the actual ID, shorthand without name). Run it.",
-        "Save as a fresh QA-SOURCE-prefixed question.",
-        "Refresh or reopen the newly saved question without editing its query; observe the Save control and attempt navigation away."
+        [
+          "Using Sample Database, create and save a SQL source question: SELECT CATEGORY, COUNT(*) + 1 AS PRODUCT_COUNT FROM PRODUCTS GROUP BY CATEGORY ORDER BY CATEGORY. Note its question ID.",
+          "New > SQL query: enter SELECT * FROM {{#<source ID>}} WHERE PRODUCT_COUNT BETWEEN 50 AND 53 (using the actual ID, shorthand without name). Run it.",
+          "Save as a fresh QA-SOURCE-prefixed question.",
+          "Refresh or reopen the newly saved question without editing its query; observe the Save control and attempt navigation away."
+        ],
+        [
+          "Create a distinctly prefixed SQL source question on Sample Database: SELECT CATEGORY, COUNT(*) AS PRODUCT_COUNT FROM PRODUCTS WHERE CATEGORY = 'Gizmo' GROUP BY CATEGORY ORDER BY CATEGORY. Save it.",
+          "Create another SQL question referencing the saved source with SELECT * FROM {{#SOURCE_ID}}; save it. If the reference is normalized to include the source slug and Save remains visible, save the normalized question again; refresh to confirm a clean saved view.",
+          "Rename the source using its editable header title and press Enter. Refresh source to confirm the new name persists.",
+          "Open the saved dependent SQL question without editing its SQL or settings.",
+          "Click Our analytics breadcrumb to leave the dependent question."
+        ]
       ]
     },
     {
@@ -687,22 +736,6 @@
         "Enter SELECT 10 AS \"\", CAST(NULL AS INTEGER) AS \"Nullable\".",
         "Run with Control+Enter and inspect the result table.",
         "Hover then click the warning icon in the result area."
-      ]
-    },
-    {
-      "name": "Remapping a numeric SQL field filter to a date retains the old value and breaks execution",
-      "severity": 3,
-      "summary": "Remapping a numeric SQL field filter to a date retains the old value and breaks execution.",
-      "expected": "Clear or validate the incompatible numeric selection when switching the mapped field to a date, so a valid date selection can be supplied and the query executes.",
-      "actual": "Price >=90 executes with count10. Remapping to Created At retains90 and displays On January1,1990; Run fails: class clojure.lang.PersistentVector cannot be cast to class java.lang.CharSequence. Choosing valid October2026 recovers and returns5.",
-      "reproSteps": [
-        "Choose New → SQL query and Sample Database.",
-        "Enter SELECT COUNT(*) AS n FROM products WHERE {{value_filter}};",
-        "In Variables and parameters set value_filter Variable type to Field Filter, map it to Products → Price, and choose Greater than or equal to as Filter widget type.",
-        "Open the Value Filter chip, enter90, click Add filter, and run. Confirm count10.",
-        "In the parameter settings change Field to map to from Products.Price to Products.Created At.",
-        "Observe Month and Year selected automatically but the chip still shows On January1,1990. Run the query and observe the PersistentVector-to-CharSequence error.",
-        "Choose a valid date such as October2026 and run to confirm the query itself works."
       ]
     },
     {
@@ -1099,20 +1132,6 @@
       ]
     },
     {
-      "name": "Builder fixed-date input shifts ISO 2026-01-02 to January 1, 2026 on blur",
-      "severity": 3,
-      "summary": "Builder fixed-date input shifts ISO 2026-01-02 to January 1, 2026 on blur.",
-      "expected": "The ISO date 2026-01-02 remains January 2, 2026.",
-      "actual": "After blur the Date field displays January 1, 2026 and the calendar selects day 1.",
-      "reproSteps": [
-        "Use a browser timezone behind UTC, such as America/Los_Angeles.",
-        "Create a fresh QA-DATE question using Sample Database > Orders in the notebook builder.",
-        "Add a Created At filter, choose Fixed date range, then On.",
-        "Type 2026-01-02 into Date and move focus out of the field.",
-        "Observe the Date field and selected calendar day."
-      ]
-    },
-    {
       "name": "Custom coalesce filter expression is labeled as a direct 'Discount is equal to 0' filter on the filter chip",
       "severity": 1,
       "summary": "Custom coalesce filter expression is labeled as a direct 'Discount is equal to 0' filter on the filter chip.",
@@ -1359,18 +1378,6 @@
       ]
     },
     {
-      "name": "Category Ends with '%' returns all 200 products, including categories with no percent suffix",
-      "severity": 3,
-      "summary": "Category Ends with '%' returns all 200 products, including categories with no percent suffix.",
-      "expected": "Ends with '%' should match categories ending in the entered percent character, not Gadget, Widget, Gizmo or Doohickey.",
-      "actual": "The applied chip reads 'Category ends with %', but Visualize returns 200 rows showing Gadget, Widget, Gizmo and Doohickey.",
-      "reproSteps": [
-        "Create a new Sample Database Products notebook question as the primary test user.",
-        "Add a Category filter, choose Ends with, enter % as the sole value and apply the filter.",
-        "Click Visualize and inspect Category values and the row count."
-      ]
-    },
-    {
       "name": "Notebook != join matches a null left key to a null right key",
       "severity": 3,
       "summary": "Notebook != join matches a null left key to a null right key.",
@@ -1419,11 +1426,22 @@
       "expected": "Reverting to the previously working category-filter revision should produce an executable question, resetting or validating filter values incompatible with the restored mapping rather than automatically issuing an invalid comparison.",
       "actual": "The reverted page retains Min Total40 and Product Filter14 and displays 'An error occurred in your query' with 'Data conversion error converting \"Gizmo\"'.",
       "reproSteps": [
-        "As Maya, create a shared native SQL question in Our analytics: SELECT P.CATEGORY, COUNT(*) AS ORDER_COUNT FROM ORDERS O LEFT JOIN PRODUCTS P ON O.PRODUCT_ID = P.ID WHERE O.TOTAL >= {{min_total}} AND {{product_filter}} GROUP BY P.CATEGORY ORDER BY P.CATEGORY.",
-        "Configure min_total as Number default0. Configure product_filter as Field Filter mapped Products Category, alias P.CATEGORY, default Gizmo. Run and save a new question_collaboration-prefixed question; Gizmo count4784 appears.",
-        "As primary Harbor Admin, open this question, remap product_filter to Products ID, set alias P.ID and default14. Rename SQL variable min_total to minimum_total; retain Number default0. Run and replace original; Widget count95 appears.",
-        "As Maya reopen the saved question, set minimum_total default40, run to Widget count15, then save replacing original.",
-        "Open More info > History and click revert beside the original You created this revision. Inspect the immediate settled result."
+        [
+          "As Maya, create a shared native SQL question in Our analytics: SELECT P.CATEGORY, COUNT(*) AS ORDER_COUNT FROM ORDERS O LEFT JOIN PRODUCTS P ON O.PRODUCT_ID = P.ID WHERE O.TOTAL >= {{min_total}} AND {{product_filter}} GROUP BY P.CATEGORY ORDER BY P.CATEGORY.",
+          "Configure min_total as Number default0. Configure product_filter as Field Filter mapped Products Category, alias P.CATEGORY, default Gizmo. Run and save a new question_collaboration-prefixed question; Gizmo count4784 appears.",
+          "As primary Harbor Admin, open this question, remap product_filter to Products ID, set alias P.ID and default14. Rename SQL variable min_total to minimum_total; retain Number default0. Run and replace original; Widget count95 appears.",
+          "As Maya reopen the saved question, set minimum_total default40, run to Widget count15, then save replacing original.",
+          "Open More info > History and click revert beside the original You created this revision. Inspect the immediate settled result."
+        ],
+        [
+          "Choose New → SQL query and Sample Database.",
+          "Enter SELECT COUNT(*) AS n FROM products WHERE {{value_filter}};",
+          "In Variables and parameters set value_filter Variable type to Field Filter, map it to Products → Price, and choose Greater than or equal to as Filter widget type.",
+          "Open the Value Filter chip, enter90, click Add filter, and run. Confirm count10.",
+          "In the parameter settings change Field to map to from Products.Price to Products.Created At.",
+          "Observe Month and Year selected automatically but the chip still shows On January1,1990. Run the query and observe the PersistentVector-to-CharSequence error.",
+          "Choose a valid date such as October2026 and run to confirm the query itself works."
+        ]
       ]
     },
     {
@@ -1454,19 +1472,6 @@
       ]
     },
     {
-      "name": "SQL field filter “String starts with” treats % as a wildcard and returns every category",
-      "severity": 3,
-      "summary": "SQL field filter “String starts with” treats % as a wildcard and returns every category.",
-      "expected": "“Starts with %” should match category names beginning with the literal % character, not unrelated names. None of the four category names shown begin with %.",
-      "actual": "With Category Filter: % applied, results contain all categories: Doohickey 42, Gadget 53, Gizmo 51, Widget 54. The filter behaves as a SQL wildcard rather than the visible “Starts with” text match.",
-      "reproSteps": [
-        "From Home choose New > SQL query and Sample Database. Create a fresh worker-prefixed question with SQL: SELECT CATEGORY, COUNT(*) AS TOTAL FROM PRODUCTS WHERE 1=1 [[AND {{category_filter}}]] GROUP BY CATEGORY ORDER BY CATEGORY.",
-        "Open Variables settings. Change category_filter to Field Filter, mapped to Products > Category. Set Filter widget type to String starts with; keep input box.",
-        "Apply G and run: Gadget 53 and Gizmo 51 appear.",
-        "Edit the parameter, remove G, enter %, press Enter, Update filter and run."
-      ]
-    },
-    {
       "name": "View SQL is blank after replacing a saved-question join field with a custom expression",
       "severity": 3,
       "summary": "View SQL is blank after replacing a saved-question join field with a custom expression.",
@@ -1492,20 +1497,6 @@
         "Click Gizmo's average 4.02 and choose See these Products.",
         "In the resulting table, click first-row Reviews → ID 1 (reviewer christ, rating5), then choose View details.",
         "Compare the displayed joined review values with the selected row."
-      ]
-    },
-    {
-      "name": "Opening a saved SQL question after renaming its referenced source produces unsaved changes and a discard warning without editing",
-      "severity": 3,
-      "summary": "Opening a saved SQL question after renaming its referenced source produces unsaved changes and a discard warning without editing.",
-      "expected": "Viewing an already-saved dependent question after an upstream rename should not count as user edits or require discarding/saving changes before leaving.",
-      "actual": "The dependent query still returns correct rows, but opening it automatically exposes Save and changes its reference slug. Clicking Our analytics opens “Discard your changes?” with “Your changes haven't been saved, so you'll lose them if you navigate away,” although no edits were made to the dependent question.",
-      "reproSteps": [
-        "Create a distinctly prefixed SQL source question on Sample Database: SELECT CATEGORY, COUNT(*) AS PRODUCT_COUNT FROM PRODUCTS WHERE CATEGORY = 'Gizmo' GROUP BY CATEGORY ORDER BY CATEGORY. Save it.",
-        "Create another SQL question referencing the saved source with SELECT * FROM {{#SOURCE_ID}}; save it. If the reference is normalized to include the source slug and Save remains visible, save the normalized question again; refresh to confirm a clean saved view.",
-        "Rename the source using its editable header title and press Enter. Refresh source to confirm the new name persists.",
-        "Open the saved dependent SQL question without editing its SQL or settings.",
-        "Click Our analytics breadcrumb to leave the dependent question."
       ]
     },
     {
@@ -1549,20 +1540,6 @@
         "At the bottom right, click Showing5rows (Row count).",
         "Without closing Row count, click Download results beside it.",
         "Observe both popovers remain open, with Pick a limit covering Download. Attempt to click Download; it cannot be clicked."
-      ]
-    },
-    {
-      "name": "Started from link discards unsaved SQL without confirmation",
-      "severity": 3,
-      "summary": "Started from link discards unsaved SQL without confirmation.",
-      "expected": "A confirmation prompt should warn that unsaved edits will be discarded before navigating away.",
-      "actual": "Clicking the 'Started from' breadcrumb link navigates directly without any warning, discarding the edits and reverting to the original saved query.",
-      "reproSteps": [
-        "As Harbor, create a new SQL query using Sample Database: SELECT ID FROM ORDERS ORDER BY ID LIMIT 3. Run it and save with a unique QA-SQL name.",
-        "Open its editor and replace SQL with SELECT ID FROM ORDERS ORDER BY ID LIMIT 4 without running or saving.",
-        "Optional comparison: click the home logo; observe Discard your changes? and click Cancel to retain LIMIT 4.",
-        "Click the saved question name beside Started from in the top breadcrumb.",
-        "Reopen the editor and inspect the SQL."
       ]
     },
     {
@@ -1634,19 +1611,6 @@
         "Enable Starting from, set offset 1 and unit months from now. On the observed application date October 28, 2026, the preview reads Nov 29–30, 2026.",
         "Apply the filter and Visualize. Observe 11 rows all dated November 29.",
         "For comparison, edit to Fixed date range November 29 through November 30, 2026 and Visualize; both dates appear, with 25 rows."
-      ]
-    },
-    {
-      "name": "Previous relative-date filter returns timestamps beyond its previewed range",
-      "severity": 1,
-      "summary": "A Previous relative-date filter returns rows dated after the end of the range its preview shows. Seen with Previous 24 hours, and with Previous 30 days starting one month ago.",
-      "expected": "The returned timestamps fall inside the range shown by the filter preview.",
-      "actual": "The 11-row result includes multiple timestamps later than the preview's October28 2:59PM endpoint.",
-      "reproSteps": [
-        "Create a fresh Sample Database → Orders notebook question as the primary account, with a unique QA-dates name if saving.",
-        "Add Created At → Relative date range → Previous; set interval 24 and unit hours. Leave Include this hour off and no Starting from offset.",
-        "Observe preview: Oct 27, 3:00 PM – Oct 28, 2026, 2:59 PM (on observed application date/time).",
-        "Apply and Visualize. Inspect Created At values such as order1490 at October28 7:20PM and order6570 at6:56PM."
       ]
     },
     {
@@ -1768,20 +1732,6 @@
         "Join Orders to itself and select Right outer join.",
         "Set join condition base Orders ID < joined Orders ID.",
         "Visualize and inspect the first row, whose joined Orders ID is 1."
-      ]
-    },
-    {
-      "name": "Notebook hides the filter on a later-stage custom column",
-      "severity": 3,
-      "summary": "Notebook hides the filter on a later-stage custom column.",
-      "expected": "The notebook displays the active filter on the later-stage custom column and allows inspecting or editing it.",
-      "actual": "The notebook displays the later-stage custom column stage, but no filter step or condition appears anywhere in the notebook.",
-      "reproSteps": [
-        "Create an own Orders question with a custom column coalesce([Discount], 0), then summarize its sum.",
-        "Add a custom-column stage after Summarize, named QA-COL Later Ratio, with coalesce([Sum of the discount custom column] / 0, 99), and Visualize.",
-        "Use Filter > Summaries > QA-COL Later Ratio and apply Between 98 and 100. The result is one row with 99; changing the upper bound to 98 produces No results, and restoring 100 returns the row.",
-        "Save the question, refresh, and expand the filter-count badge to see the saved between-98-and-100 condition.",
-        "Open Editor and inspect all notebook stages."
       ]
     },
     {
@@ -1991,6 +1941,47 @@
         "Run with Ctrl+Enter and switch to the bottom data-table view."
       ],
       "severity": 3
+    },
+    {
+      "name": "Revoking native access to last-selected database prevents switching to permitted databases",
+      "severity": 3,
+      "summary": "Revoking native access to last-selected database prevents switching to permitted databases.",
+      "expected": "When the last-selected database no longer permits native queries, select an eligible database or show a picker that lets the member select one.",
+      "actual": "Fresh New → SQL query selects Sample Database as plain text with no picker, and Run/Refresh stays disabled even with SELECT 1 entered, although Release operations still allows native queries. Full navigation/reload does not fix it. Restoring Sample native access restores the picker showing both databases, and selecting Release operations succeeds. snapshots at 16:50:12 and 16:51:34; restored-working control at 16:52:32 and 16:52:34.",
+      "reproSteps": [
+        "Use separate administrator and Maya (maya@example.test) browser sessions. Initially grant All Users Query builder and native access on both Sample Database and Release operations; Maya should have no additional groups granting Sample native access.",
+        "In the administrator session, open /admin/permissions, select All Users, and change Sample Database → Create queries to Query builder only. Save changes. Leave Release operations with Query builder and native access.",
+        "In Maya's session, navigate to a fresh page and open New → SQL query again.",
+        "Observe Sample Database remains selected as plain text, the database picker is absent, and typing SELECT 1 leaves Run/Refresh disabled, preventing selection of Release operations.",
+        "Reload and repeat New → SQL query to confirm persistence."
+      ]
+    },
+    {
+      "name": "After previewing a dashboard in the embed wizard, a newly saved question shows that dashboard's collection in its breadcrumb",
+      "severity": 3,
+      "summary": "After previewing a dashboard in the embed wizard, a newly saved question shows that dashboard's collection in its breadcrumb.",
+      "expected": "The new question's breadcrumb shows the collection it was saved to (e.g. Our analytics).",
+      "actual": "The breadcrumb shows the previewed dashboard's collection and links to it. Reloading shows the correct collection; the question was saved to the right place.",
+      "reproSteps": [
+        "Go to Admin settings › Embedding and click New embed.",
+        "Choose Dashboard, pick a dashboard stored in a collection (e.g. E-commerce Insights), and let its preview load on the right.",
+        "Close the wizard without reloading the page.",
+        "Click + New › SQL query, enter select 1, and save it to Our analytics.",
+        "Look at the breadcrumb above the question title: it shows the previewed dashboard's collection instead of Our analytics. Reload to see the correct collection."
+      ]
+    },
+    {
+      "name": "Previous relative-date filter returns timestamps beyond its previewed range",
+      "severity": 1,
+      "summary": "A Previous relative-date filter returns rows dated after the end of the range its preview shows. Seen with Previous 24 hours, and with Previous 30 days starting one month ago.",
+      "expected": "The returned timestamps fall inside the range shown by the filter preview.",
+      "actual": "The 11-row result includes multiple timestamps later than the preview's October28 2:59PM endpoint.",
+      "reproSteps": [
+        "Create a fresh Sample Database → Orders notebook question as the primary account, with a unique QA-dates name if saving.",
+        "Add Created At → Relative date range → Previous; set interval 24 and unit hours. Leave Include this hour off and no Starting from offset.",
+        "Observe preview: Oct 27, 3:00 PM – Oct 28, 2026, 2:59 PM (on observed application date/time).",
+        "Apply and Visualize. Inspect Created At values such as order1490 at October28 7:20PM and order6570 at6:56PM."
+      ]
     }
   ]
 }
