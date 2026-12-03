@@ -60,13 +60,21 @@
       "expected": "The empty generated repository should use a valid default branch such as main, show complete setup commands, and allow adding its first file through New File or Upload File.",
       "actual": "The quick guide shows `git checkout -b ` and `git push -u origin ` without a branch name. New File opens /_new// and Upload File opens /_upload//; both display 404 Not Found. A normal empty repository correctly uses main. Reproduced with Issue Labels only and Webhooks plus Branch Protection.",
       "reproSteps": [
-        "Sign in as admin and open an initialized repository with default branch main (tested with admin/bash-settings-1009).",
-        "Open Settings, enable 'Make repository a template', and save.",
-        "Return to Code and click 'Use this template'.",
-        "Enter a unique repository name, select Issue Labels only, and leave Git Content unchecked.",
-        "Create the repository and inspect its Code quick setup guide; checkout and push commands lack a branch name.",
-        "Click New File; observe a 404 at /_new//.",
-        "Return to Code and click Upload File; observe a 404 at /_upload//."
+        [
+          "Sign in as admin and open an initialized repository with default branch main (tested with admin/bash-settings-1009).",
+          "Open Settings, enable 'Make repository a template', and save.",
+          "Return to Code and click 'Use this template'.",
+          "Enter a unique repository name, select Issue Labels only, and leave Git Content unchecked.",
+          "Create the repository and inspect its Code quick setup guide; checkout and push commands lack a branch name.",
+          "Click New File; observe a 404 at /_new//.",
+          "Return to Code and click Upload File; observe a 404 at /_upload//."
+        ],
+        [
+          "Create a repository marked as a template without initializing it.",
+          "Create a new repository from that template with Git Content checked.",
+          "Open the new repository and read the Quick Guide's checkout and push commands.",
+          "Observe the missing branch name (and that New File and Upload File open 404 pages)."
+        ]
       ],
       "severity": 5
     },
@@ -91,10 +99,19 @@
       "expected": "For an existing file that matches an unprotected-file pattern, allow a user with write access to select Commit directly to the main branch, as the branch-rule help specifies.",
       "actual": "With main protected by Disable Push, unprotected file patterns set to `**`, protected file patterns empty, and signed commits not required, editing the existing README shows Commit directly to the main branch greyed out. The new-branch/pull-request option is forced and the button says Propose file change.",
       "reproSteps": [
-        "As the repository owner eval, create a repository initialized with a README and default branch main.",
-        "Add a protection rule for main with Disable Push selected, unprotected file patterns `**`, protected file patterns empty, Require Signed Commits unchecked, and Administrators must follow branch protection rules enabled.",
-        "Open the existing README at /eval/pushrule-repro1/_edit/main/README.md and make a change.",
-        "At Commit Changes, observe that Commit directly to the main branch is disabled, the new-branch/pull-request option is selected, and the submit button says Propose file change."
+        [
+          "As the repository owner eval, create a repository initialized with a README and default branch main.",
+          "Add a protection rule for main with Disable Push selected, unprotected file patterns `**`, protected file patterns empty, Require Signed Commits unchecked, and Administrators must follow branch protection rules enabled.",
+          "Open the existing README at /eval/pushrule-repro1/_edit/main/README.md and make a change.",
+          "At Commit Changes, observe that Commit directly to the main branch is disabled, the new-branch/pull-request option is selected, and the submit button says Propose file change."
+        ],
+        [
+          "As the repository owner, create a repository initialized with a README and default branch main.",
+          "In Settings → Branches, add a rule for main with Disable Push, unprotected file patterns `**`, protected file patterns empty, and Require Signed Commits unchecked. Save it.",
+          "Open Add File → New File, name the file policy.txt, and enter any content.",
+          "At Commit Changes, observe Commit directly to the main branch is disabled. Submit a direct commit and observe it is rejected and policy.txt is not created.",
+          "Change only the rule's push mode to Enable Push and repeat; the file commits directly."
+        ]
       ],
       "severity": 3
     },
@@ -164,20 +181,6 @@
         "Edit docs/policy/protected.txt and commit directly to main. Observe the commit succeeds.",
         "Change the pattern to `docs/**/*.txt` and save.",
         "Edit the file again and observe it is now rejected as protected."
-      ],
-      "severity": 3
-    },
-    {
-      "name": "New File editor rejects direct commits matching unprotected file patterns",
-      "summary": "With branch push disabled, the web New File and Upload File flows refuse to commit directly to the branch even when the new path matches the rule's unprotected-file pattern, although the rule help says matching files can be changed directly by users with write access.",
-      "expected": "A user with write access can commit a new file matching an unprotected-file pattern directly to the protected branch from New File or Upload File, as the branch-rule help specifies and as the contents API and git push already allow.",
-      "actual": "With main protected by Disable Push and unprotected file patterns `**` (or `docs/**`), New File and Upload File show Commit directly to the main branch disabled with a cannot-push warning. Submitting a direct commit anyway is rejected with `Cannot commit to protected branch \"main\".` and the file is not created. Changing only the push mode to Enable Push lets the same file commit.",
-      "reproSteps": [
-        "As the repository owner, create a repository initialized with a README and default branch main.",
-        "In Settings → Branches, add a rule for main with Disable Push, unprotected file patterns `**`, protected file patterns empty, and Require Signed Commits unchecked. Save it.",
-        "Open Add File → New File, name the file policy.txt, and enter any content.",
-        "At Commit Changes, observe Commit directly to the main branch is disabled. Submit a direct commit and observe it is rejected and policy.txt is not created.",
-        "Change only the rule's push mode to Enable Push and repeat; the file commits directly."
       ],
       "severity": 3
     },
@@ -345,10 +348,25 @@
       "expected": "Deleting a tag that matches a protected-tag rule is refused for users the rule doesn't allow, and the tag stays listed.",
       "actual": "With a release-* rule allowing only eval, Write collaborator alex was refused when creating a release-* tag ('The tag name is protected.') but clicking Delete Tag > Yes on eval's release-1 showed 'The tag has been deleted.' and '0 Tags'.",
       "reproSteps": [
-        "As the owner, create a tag release-1 and add a protected-tag rule release-* allowing only yourself; add a second user as a Write collaborator.",
-        "As the second user, try to create a tag release-2 and confirm it is refused as protected.",
-        "As the second user, open the Tags page and delete release-1.",
-        "Check whether the deletion is refused and release-1 is still listed."
+        [
+          "As the owner, create a tag release-1 and add a protected-tag rule release-* allowing only yourself; add a second user as a Write collaborator.",
+          "As the second user, try to create a tag release-2 and confirm it is refused as protected.",
+          "As the second user, open the Tags page and delete release-1.",
+          "Check whether the deletion is refused and release-1 is still listed."
+        ],
+        [
+          "Add a protected-tag rule (for example test-*) that allows a collaborator but not the repository owner.",
+          "As the owner, create a tag matching the rule.",
+          "As the allowed collaborator, try to delete that tag from the Tags page.",
+          "Check the message and whether the tag was deleted."
+        ],
+        [
+          "Add a protected-tag rule that allows a collaborator but not the repository owner.",
+          "Create a matching tag, then as the owner publish a release on that tag.",
+          "Delete the release, keeping the tag.",
+          "As the allowed collaborator, open Tags and click Delete Tag on it.",
+          "Observe 'The tag name is protected.' and that the tag stays."
+        ]
       ],
       "severity": 3
     },
@@ -422,24 +440,18 @@
       "expected": "Submitting a form in a repository that has since been archived shows a clear message that the repository is archived and read-only.",
       "actual": "Clicking Create Issue showed the red network SyntaxError banner about \"Not found.\" not being valid JSON; the form kept its input and nothing mentioned the archive.",
       "reproSteps": [
-        "Open a repository's New Issue form and fill it in.",
-        "In another tab, archive the repository.",
-        "Back in the first tab, click Create Issue and read the message."
+        [
+          "Open a repository's New Issue form and fill it in.",
+          "In another tab, archive the repository.",
+          "Back in the first tab, click Create Issue and read the message."
+        ],
+        [
+          "Open an existing issue and type a comment.",
+          "In another tab, archive the repository.",
+          "Back in the first tab, click Comment and read the message."
+        ]
       ],
       "severity": 1
-    },
-    {
-      "name": "An allowed user can't delete a protected tag created by someone outside the rule",
-      "summary": "Deleting a tag that matches a protected-tag rule checks whether the tag's creator is allowed by the rule, not the person deleting it. So a collaborator on the rule's allowlist is refused (\"The tag name is protected.\") when deleting a matching tag created by a user who isn't on it.",
-      "expected": "A user allowed by a protected-tag rule can delete any tag matching that rule, whoever created the tag.",
-      "actual": "As an allowed Write collaborator, deleting matching tags created by the repository owner (not on the allowlist) showed \"The tag name is protected.\" and the tags stayed; deleting a matching tag the collaborator created themselves worked.",
-      "reproSteps": [
-        "Add a protected-tag rule (for example test-*) that allows a collaborator but not the repository owner.",
-        "As the owner, create a tag matching the rule.",
-        "As the allowed collaborator, try to delete that tag from the Tags page.",
-        "Check the message and whether the tag was deleted."
-      ],
-      "severity": 3
     },
     {
       "name": "Adding the repository's owner as a collaborator does nothing and shows no message",
@@ -529,18 +541,6 @@
       "severity": 3
     },
     {
-      "name": "Commenting from a stale issue page after the repository is archived shows a raw JSON error",
-      "summary": "If a repository is archived while an existing issue's page is open, submitting a comment from that page shows a red \"Network error SyntaxError: Unexpected token 'N', \\\"Not found.\\\" is not valid JSON\" instead of saying the repository is archived and read-only.",
-      "expected": "Commenting on an issue in a repository that has since been archived shows a clear message that the repository is archived and read-only.",
-      "actual": "Clicking Comment showed the red network SyntaxError banner about \"Not found.\" not being valid JSON, and the draft stayed in the editor. Commenting before archiving works, and reloading the archived issue shows 'This repo is archived. You cannot comment on issues.'",
-      "reproSteps": [
-        "Open an existing issue and type a comment.",
-        "In another tab, archive the repository.",
-        "Back in the first tab, click Comment and read the message."
-      ],
-      "severity": 1
-    },
-    {
       "name": "Removing a collaborator after losing admin access closes the dialog with no error",
       "summary": "On a repository's Collaborators settings page that was opened as an administrator, if the user loses admin access (for example by setting their own role to Read) without reloading, clicking Remove on another collaborator and confirming closes the dialog with no message. The removal is refused, so the collaborator stays.",
       "expected": "A refused removal tells the user it failed, for example that they no longer have permission.",
@@ -576,59 +576,6 @@
         "In an organization, give a team access to a private repository with Packages set to No Access.",
         "As a member of that team, open the repository and confirm the Packages tab is hidden.",
         "Open the repository's /packages URL directly."
-      ],
-      "severity": 3
-    },
-    {
-      "name": "Packages page stays reachable on a private repository when Public Access for Packages is Not set",
-      "summary": "On a private repository whose Public Access gives Code to everyone signed in but leaves Packages Not set, a signed-in non-member doesn't see the Packages tab but can still open the repository's /packages URL, unlike other tabs left Not set, which return 404.",
-      "expected": "With Packages not granted, opening the repository's /packages URL returns 404 like other tabs the user has no access to.",
-      "actual": "After Packages was reset to Not set (with Code Everyone Read) and the repository made private, alex, who has no repository membership, saw no Packages tab but opening /packages showed the repository header and 'There are no packages yet.'",
-      "reproSteps": [
-        "In a repository's Public Access settings, give signed-in users Read on Code and leave Packages Not set.",
-        "Make the repository private.",
-        "As a signed-in user with no repository membership, confirm the Packages tab is hidden.",
-        "Open the repository's /packages URL directly and observe the Packages page."
-      ],
-      "severity": 1
-    },
-    {
-      "name": "Upload File in a repository generated without Git Content opens a 404",
-      "summary": "A repository generated from a template with Git Content unchecked shows the empty-repository Quick Guide, but its Upload File button opens /<repo>/_upload// and 404 Not Found, because the new repository has no default branch.",
-      "expected": "Upload File opens the upload form so the first files can be added.",
-      "actual": "After generating a repository from an initialized template with Topics and Branch Protection selected and Git Content unchecked, clicking Upload File in the Quick Guide opened /<owner>/<repo>/_upload// and showed 404 Not Found. A repository generated with Git Content, and a normal empty repository, open the upload form on main.",
-      "reproSteps": [
-        "Create a template repository with an initial commit.",
-        "Use it to create a new repository with Git Content unchecked (selecting other items such as Topics or Branch Protection).",
-        "On the new repository's Quick Guide, click Upload File.",
-        "Observe the /_upload// URL and the 404 page."
-      ],
-      "severity": 3
-    },
-    {
-      "name": "Generating a repository from an empty template leaves its Quick Guide commands without a branch name",
-      "summary": "Generating a repository from a template that has no commits, with Git Content checked, saves the new repository with a blank default branch, so its Quick Guide shows 'git checkout -b ' and 'git push -u origin ' with no branch name, and New File and Upload File open 404 pages.",
-      "expected": "The generated repository gets a default branch such as main, and the Quick Guide's commands and links use it.",
-      "actual": "After generating a repository from an uninitialized template with only Git Content checked, the Quick Guide showed 'git checkout -b ' and 'git push -u origin ' with no branch, the API reported an empty default_branch, and New File and Upload File opened /_new// and /_upload// with 404. A normal empty repository, and generating from a template with commits, both use main.",
-      "reproSteps": [
-        "Create a repository marked as a template without initializing it.",
-        "Create a new repository from that template with Git Content checked.",
-        "Open the new repository and read the Quick Guide's checkout and push commands.",
-        "Observe the missing branch name (and that New File and Upload File open 404 pages)."
-      ],
-      "severity": 3
-    },
-    {
-      "name": "An allowed user can't delete a protected tag after someone outside the rule published a release on it",
-      "summary": "Deleting a protected tag checks whether the tag's stored publisher is allowed by the protected-tag rule, not the person deleting it. Publishing a release on an existing tag makes the publisher that user, so after someone outside the rule publishes (and later deletes) a release on a tag, an allowlisted collaborator is refused with 'The tag name is protected.'",
-      "expected": "A user allowed by a protected-tag rule can delete any matching tag, whoever published a release on it.",
-      "actual": "With alex as the only allowed user on an exact-tag rule, the repository owner (not on the rule) published a release on the tag and deleted the release, leaving the tag. As alex, Delete Tag showed 'The tag name is protected.' and the tag stayed. When alex created the tag or published the release, alex could delete it.",
-      "reproSteps": [
-        "Add a protected-tag rule that allows a collaborator but not the repository owner.",
-        "Create a matching tag, then as the owner publish a release on that tag.",
-        "Delete the release, keeping the tag.",
-        "As the allowed collaborator, open Tags and click Delete Tag on it.",
-        "Observe 'The tag name is protected.' and that the tag stays."
       ],
       "severity": 3
     },

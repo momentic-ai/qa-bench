@@ -28,28 +28,23 @@
       "severity": 3
     },
     {
-      "name": "Review submission HTTP error is mislabeled Network error and exposes a JSON SyntaxError",
-      "summary": "A failed Review-panel submission receives a plaintext HTTP 404, but the UI labels a resulting client JSON parse exception as a network error.",
-      "expected": "When Review submission receives an HTTP error, show understandable submission-failure feedback and preserve the draft. Distinguish an HTTP rejection from a network outage, and do not expose an internal JSON parser exception.",
-      "actual": "The server responds HTTP404 with plain text Not found. The banner says Network error followed by SyntaxError: Unexpected token N / Not found is not valid JSON. The review draft remains in the panel.",
-      "reproSteps": [
-        "Sign in as eval and open a PR’s latest/head single-commit Files Changed view, where Review is enabled.",
-        "Open Review, enter a unique comment, and click Comment.",
-        "Observe the red banner combining Network error, SyntaxError and invalid JSON details. The request reached the server and received HTTP404; it was not a transport failure."
-      ],
-      "severity": 1
-    },
-    {
       "name": "Reviewed by you omits a pull request with a recorded review by the current user",
       "summary": "An open PR authored by the signed-in eval records that eval’s review comment, but global Pull Requests > Reviewed by you remains at 0 and shows no results, even after refresh.",
       "expected": "The eval-authored PR should appear in the “Reviewed by you” view because the PR timeline records that the same eval reviewed it.",
       "actual": "PR #8 displayed “eval reviewed now,” the submitted review comment, and eval in the Reviewers sidebar. Global Pull Requests > Reviewed by you showed a count of 0 and “No results”; this remained true after refreshing.",
       "reproSteps": [
-        "Sign in as eval using the fixture credentials and open eval/harbor-handbook.",
-        "Create a fresh branch, add a file, and open a pull request into main authored by eval.",
-        "Open Files Changed → Review, enter a review comment, and submit with Comment.",
-        "Confirm the pull request timeline records eval’s review and the Reviewers sidebar includes eval.",
-        "Open global Pull Requests → Reviewed by you with state=open. Refresh and observe count 0 and No results despite the recorded review."
+        [
+          "Sign in as eval using the fixture credentials and open eval/harbor-handbook.",
+          "Create a fresh branch, add a file, and open a pull request into main authored by eval.",
+          "Open Files Changed → Review, enter a review comment, and submit with Comment.",
+          "Confirm the pull request timeline records eval’s review and the Reviewers sidebar includes eval.",
+          "Open global Pull Requests → Reviewed by you with state=open. Refresh and observe count 0 and No results despite the recorded review."
+        ],
+        [
+          "In an organization repository, open a pull request and submit a Comment review on it yourself.",
+          "Open the organization's Pull Requests page and choose 'Reviewed by you'.",
+          "Check whether the pull request is listed."
+        ]
       ],
       "severity": 1
     },
@@ -63,20 +58,6 @@
         "Open repository Settings, disable Pull Requests, and save. Confirm the repository navigation no longer has a Pull Requests tab; remain signed in as the same administrator.",
         "Choose Pull Requests in the global navigation to open /pulls. Locate the PR from the repository whose Pull Requests feature was disabled. Observe that it remains listed and contributes to the open count and repository grouping.",
         "Click that visible PR title. Observe 404 Not Found. The qualifying failure is retaining the unavailable PR in the global results/counts; the repository intentionally disabling its detail route is not a separate bug."
-      ],
-      "severity": 3
-    },
-    {
-      "name": "Assigned-to-you exact search hides a matching assigned pull request",
-      "summary": "The global Pull Requests dashboard lists an assigned PR without a query, but searching a matching title term under Assigned to you hides it while the same query under Created by you finds it.",
-      "expected": "An open PR assigned to the signed-in user remains visible under Assigned to you when an Exact search matches its title. Searching must retain the matching assigned result and its count.",
-      "actual": "Assigned to you lists the open PR Update README.md with count 1 before searching. Submitting README with Exact selected retains type=assigned but changes the count to 0 and shows No results. Created by you returns the same PR for the same query.",
-      "reproSteps": [
-        "Sign in as eval and create a disposable PR titled Update README.md, authored by eval and assigned to eval. Confirm its assignee on the PR detail.",
-        "Open global Pull Requests and select Assigned to you with state Open and an empty search. Confirm that Update README.md appears and the Assigned to you count includes it.",
-        "Enter README in Search pulls with Exact selected and submit. The URL retains type=assigned and includes q=README&search_mode=exact.",
-        "Observe that the assigned matching PR disappears, Assigned to you shows 0, and No results appears.",
-        "Choose Created by you with the same README query. Confirm the PR appears, establishing that its matching title is searchable. Return to Assigned to you and repeat the search."
       ],
       "severity": 3
     },
@@ -172,11 +153,19 @@
       "expected": "Bulk Open refuses to reopen a pull request while another open, unmerged pull request has the same source and target branches, as the pull request's own Reopen button and pull request creation do.",
       "actual": "The pull request's Reopen button shows \"You cannot perform a reopen operation because there is a pending pull request (#N) with identical properties.\" and keeps it closed. Bulk Open from the Closed list reopens it with no message, so both identical pull requests are open and mergeable. The API state change to open behaves the same.",
       "reproSteps": [
-        "Sign in as the fixture account. In a repository, open a pull request from a branch into main, then close it.",
-        "Open a second pull request from the same branch into main.",
-        "On the closed pull request's page, choose Reopen and observe it is refused because an identical pull request is pending.",
-        "Open the repository's Pull Requests list, switch to Closed, tick the closed pull request, and choose Open from the bulk actions.",
-        "Observe it reopens, and both identical pull requests are now listed as Open with merge controls."
+        [
+          "Sign in as the fixture account. In a repository, open a pull request from a branch into main, then close it.",
+          "Open a second pull request from the same branch into main.",
+          "On the closed pull request's page, choose Reopen and observe it is refused because an identical pull request is pending.",
+          "Open the repository's Pull Requests list, switch to Closed, tick the closed pull request, and choose Open from the bulk actions.",
+          "Observe it reopens, and both identical pull requests are now listed as Open with merge controls."
+        ],
+        [
+          "Open the compare page for a changed branch into main and expand New Pull Request, but don't submit.",
+          "In a second tab, open the same comparison and create the pull request.",
+          "Back in the first tab, without refreshing, click Create Pull Request.",
+          "Check whether a second open pull request exists for the same branches."
+        ]
       ],
       "severity": 3
     },
@@ -225,9 +214,16 @@
       "expected": "Files Changed on an empty pull request stays inside the pull request page and shows that there are no changes.",
       "actual": "On an open pull request with zero commits, clicking Files Changed showed only the text 'after commit not found in PR commits' (HTTP 400) with no page header or navigation. The Commits tab handled the empty PR correctly.",
       "reproSteps": [
-        "Create a new branch from main without changes.",
-        "Open New Pull Request from that branch into main; the comparison says the branches are equal and the PR will be empty. Create it.",
-        "On the new pull request, click Files Changed."
+        [
+          "Create a new branch from main without changes.",
+          "Open New Pull Request from that branch into main; the comparison says the branches are equal and the PR will be empty. Create it.",
+          "On the new pull request, click Files Changed."
+        ],
+        [
+          "Open a pull request whose head changes are already contained in its base branch (for example after earlier merge updates brought the base into agreement), with the base since advanced.",
+          "From the update dropdown choose Update branch by rebase and run it; confirm the pull request shows 0 commits.",
+          "Click the Files Changed tab."
+        ]
       ],
       "severity": 5
     },
@@ -392,31 +388,6 @@
       "severity": 3
     },
     {
-      "name": "Files Changed shows a bare 'after commit not found in PR commits' error after a rebase update leaves the pull request with no commits",
-      "summary": "When Update branch by rebase succeeds but leaves the pull request with zero commits of its own (its changes are already in the base), opening Files Changed replaces the whole page with the plain text 'after commit not found in PR commits' instead of showing the pull request with an empty diff.",
-      "expected": "After a successful branch update that leaves no commits, Files Changed still shows the pull request page with an empty comparison or a clear message.",
-      "actual": "After Update branch by rebase succeeded and the pull request showed 0 commits, clicking Files Changed opened /pulls/13/files with only the plain text 'after commit not found in PR commits'.",
-      "reproSteps": [
-        "Open a pull request whose head changes are already contained in its base branch (for example after earlier merge updates brought the base into agreement), with the base since advanced.",
-        "From the update dropdown choose Update branch by rebase and run it; confirm the pull request shows 0 commits.",
-        "Click the Files Changed tab."
-      ],
-      "severity": 5
-    },
-    {
-      "name": "Submitting an outdated compare form creates a second open pull request for the same branches",
-      "summary": "If the New Pull Request form on a compare page is submitted after a pull request for the same head and base branches was opened elsewhere (for example in another tab), Gitea creates a second open pull request for the same branches without any warning. The web create path doesn't check for an existing open pull request, although the compare page normally shows View Pull Request for such a pair and the API refuses duplicates.",
-      "expected": "Submitting the form when an open pull request already exists for the same head and base is refused and points to the existing pull request.",
-      "actual": "With the compare form for qa-creation-edge-0712 into main left open in one tab, a pull request was created from a second tab (#16). Submitting the original form then created #17. Both were open for the same branches with the same commit.",
-      "reproSteps": [
-        "Open the compare page for a changed branch into main and expand New Pull Request, but don't submit.",
-        "In a second tab, open the same comparison and create the pull request.",
-        "Back in the first tab, without refreshing, click Create Pull Request.",
-        "Check whether a second open pull request exists for the same branches."
-      ],
-      "severity": 3
-    },
-    {
       "name": "Pull request diff totals overcount right after Update branch by rebase",
       "summary": "Immediately after Update branch by rebase, the pull request's +/- totals beside the tabs include changes from the base branch (for example +3 -1 instead of +2 -1). Files Changed shows the correct totals, and the Conversation page corrects itself after navigating away and back.",
       "expected": "After a rebase update, the pull request's +/- totals count only its own changes against the current base, matching Files Changed.",
@@ -453,31 +424,6 @@
         "Check whether pull requests by the other author appear."
       ],
       "severity": 3
-    },
-    {
-      "name": "Organization Pull Requests 'Assigned to you' search omits a matching assigned pull request",
-      "summary": "On an organization's Pull Requests page, 'Assigned to you' with a text search shows No results even though a pull request assigned to the user matches it. The search index doesn't store current assignees.",
-      "expected": "A pull request assigned to the signed-in user stays in the organization's 'Assigned to you' list when a search matches it.",
-      "actual": "'Assigned to you' listed 'qa-org Alpha review proposal' (count 1); after searching 'Alpha' the count became 0 with No results.",
-      "reproSteps": [
-        "In an organization repository, open a pull request and assign it to yourself.",
-        "On the organization's Pull Requests page, choose 'Assigned to you' and confirm it's listed.",
-        "Search for a word from its title.",
-        "Check whether it is still listed."
-      ],
-      "severity": 3
-    },
-    {
-      "name": "Organization Pull Requests 'Reviewed by you' omits a pull request the user reviewed",
-      "summary": "On an organization's Pull Requests page, 'Reviewed by you' doesn't list a pull request the user authored and submitted a Comment review on, because the filter excludes the user's own pull requests.",
-      "expected": "'Reviewed by you' lists open pull requests on which the signed-in user has submitted a review.",
-      "actual": "After eval submitted a Comment review on its own pull request 'qa-org Alpha review proposal' (the timeline showed 'eval reviewed'), the organization's 'Reviewed by you' showed count 0 and No results.",
-      "reproSteps": [
-        "In an organization repository, open a pull request and submit a Comment review on it yourself.",
-        "Open the organization's Pull Requests page and choose 'Reviewed by you'.",
-        "Check whether the pull request is listed."
-      ],
-      "severity": 1
     },
     {
       "name": "Organization Pull Requests search drops the selected Assignee filter",
@@ -519,19 +465,6 @@
       "severity": 3
     },
     {
-      "name": "Repository Pull Requests 'Review requested' with a search hides a pull request awaiting your review",
-      "summary": "On a repository's Pull Requests list, combining a text search with Type → Review requested shows No results, even though a matching pull request requests your review. Requesting a reviewer never refreshes the search index, so the search doesn't know about the request; Review requested without a search works.",
-      "expected": "A pull request that requests your review and matches the search stays listed when Review requested is combined with the search.",
-      "actual": "Searching for the pull request's title listed it, but choosing Review requested with that search showed No results with 0 Open and 0 Closed. Review requested without a search listed it, and posting a comment on the pull request made the combined search find it.",
-      "reproSteps": [
-        "Open a pull request and request another user's review.",
-        "As that user, open the repository's Pull Requests list and search for a word from the pull request's title; confirm it's listed.",
-        "With the search still applied, choose Type → Review requested.",
-        "Check whether the pull request is still listed, then clear the search and compare."
-      ],
-      "severity": 3
-    },
-    {
       "name": "Squash merging a pull request with no remaining changes fails",
       "summary": "When a pull request's changes are already on the target branch, the merge box says it will create an empty commit and still offers squash merging, but Create squash commit fails and the pull request stays open. The squash step commits without allowing an empty commit.",
       "expected": "Squash merging a pull request whose changes are already on the target completes, consistent with the empty-commit notice, or squash isn't offered for it.",
@@ -543,18 +476,6 @@
         "Reload and check whether the pull request was merged."
       ],
       "severity": 3
-    },
-    {
-      "name": "Failed squash merge of an empty pull request shows only a bare \"server error: 500\"",
-      "summary": "When squash merging a pull request with no remaining changes fails, the only feedback is a red \"server error: 500\" notification. It doesn't say what went wrong or what to do instead, such as using a merge commit.",
-      "expected": "A failed squash merge shows a message that explains why it failed and how to proceed.",
-      "actual": "Only a red \"server error: 500\" notification appeared, with no explanation; the squash confirmation form stayed open.",
-      "reproSteps": [
-        "Open a pull request whose changes are already on the target branch (the merge box says the merge will be an empty commit).",
-        "Choose Create squash commit and confirm.",
-        "Read the error message that appears."
-      ],
-      "severity": 1
     },
     {
       "name": "Adding WIP to a long pull request title silently truncates it permanently",
@@ -650,19 +571,6 @@
       ]
     },
     {
-      "name": "Reversed fork comparison says the branches are equal when they differ",
-      "summary": "When a fork's branch has changes and the comparison is reversed (the fork branch as base and the upstream branch as head, for example via Switch head and base and Switch comparison type), the compare page shows \"These branches are equal\" and no files, although the branches' contents differ. It happens whenever the head is an ancestor of the base.",
-      "expected": "The reversed comparison shows the file differences between the two branches.",
-      "actual": "The forward comparison showed the fork's added README lines. After switching head and base and the comparison type, the page showed the right branches but \"These branches are equal.\" and no diff.",
-      "reproSteps": [
-        "Fork a repository and add a commit to a branch in the fork.",
-        "Compare the upstream main with the fork branch and confirm the diff is shown.",
-        "Click Switch head and base, then Switch comparison type.",
-        "Check whether the page shows the differences or says the branches are equal."
-      ],
-      "severity": 3
-    },
-    {
       "name": "After a merge is refused because the pull request was closed, the page still shows it as open",
       "summary": "If a pull request is closed in another tab while its merge confirmation is open, submitting the merge is correctly refused with \"The pull request has been closed.\", but the page doesn't update: it keeps the green Open badge and an enabled merge button until it's reloaded.",
       "expected": "Once the merge is refused because the pull request is closed, the page updates to show it as Closed, without the merge action.",
@@ -709,11 +617,19 @@
       "expected": "A matching keyword narrows the current reviewer-filtered list without hiding a qualifying PR.",
       "actual": "Fresh PRs awaiting the viewer’s review appear without a keyword but disappear with a matching title keyword. Numeric search works; posting an ordinary comment refreshes the index and restores results. Removed requests can remain in keyword results.",
       "reproSteps": [
-        "Create two fresh PRs authored by a user other than the reviewer.",
-        "Request the reviewer through the PR sidebar after creating each PR.",
-        "As the reviewer, open global Pull Requests → Review requested without a keyword and confirm the PRs appear.",
-        "Enter a matching title keyword and observe the missing PRs.",
-        "Clear the keyword as a control, then post an ordinary comment on one affected PR and confirm keyword results recover for it."
+        [
+          "Create two fresh PRs authored by a user other than the reviewer.",
+          "Request the reviewer through the PR sidebar after creating each PR.",
+          "As the reviewer, open global Pull Requests → Review requested without a keyword and confirm the PRs appear.",
+          "Enter a matching title keyword and observe the missing PRs.",
+          "Clear the keyword as a control, then post an ordinary comment on one affected PR and confirm keyword results recover for it."
+        ],
+        [
+          "Open a pull request and request another user's review.",
+          "As that user, open the repository's Pull Requests list and search for a word from the pull request's title; confirm it's listed.",
+          "With the search still applied, choose Type → Review requested.",
+          "Check whether the pull request is still listed, then clear the search and compare."
+        ]
       ]
     },
     {
@@ -723,11 +639,19 @@
       "expected": "A matching keyword narrows the current reviewer-filtered list without hiding a qualifying PR.",
       "actual": "Another author’s PR with the viewer’s persisted approval appears in Reviewed by you without a keyword, but disappears with a matching keyword. Posting an ordinary comment restores keyword results.",
       "reproSteps": [
-        "Create two fresh PRs authored by a user other than the reviewer.",
-        "As the reviewer, submit Approve through Files Changed → Review and reload to confirm it persists.",
-        "As the reviewer, open global Pull Requests → Reviewed by you without a keyword and confirm the PRs appear.",
-        "Enter a matching title keyword and observe the missing PRs.",
-        "Clear the keyword as a control, then post an ordinary comment on one affected PR and confirm keyword results recover for it."
+        [
+          "Create two fresh PRs authored by a user other than the reviewer.",
+          "As the reviewer, submit Approve through Files Changed → Review and reload to confirm it persists.",
+          "As the reviewer, open global Pull Requests → Reviewed by you without a keyword and confirm the PRs appear.",
+          "Enter a matching title keyword and observe the missing PRs.",
+          "Clear the keyword as a control, then post an ordinary comment on one affected PR and confirm keyword results recover for it."
+        ],
+        [
+          "As one user, open a pull request in a repository and request a review from a second user.",
+          "As the reviewer, submit an Approve review from Files Changed and reload to confirm it persists.",
+          "As the reviewer, open the repository's Pull Requests list, choose Reviewed by you and confirm the pull request is listed.",
+          "Search for a keyword from its title and observe No results."
+        ]
       ]
     },
     {
@@ -745,20 +669,6 @@
       ]
     },
     {
-      "name": "Organization Reviewed by you search hides matching reviewed pull request",
-      "severity": 3,
-      "summary": "Organization Reviewed by you keyword search omits persisted reviews because review submissions do not refresh indexed reviewer metadata.",
-      "expected": "A matching title search retains another author’s PR already listed under Reviewed by you.",
-      "actual": "After alex approves fresh PRs, the organization’s unsearched Reviewed by you list includes them. Matching title keywords hide them. An ordinary comment refreshes indexing and restores only the commented PR.",
-      "reproSteps": [
-        "Create an organization repository and two PRs authored by one user. Give a different reviewer organization access.",
-        "As that reviewer, approve each PR through Files Changed → Review and reload to verify the approvals.",
-        "Open organization Pull Requests → Reviewed by you without a keyword and confirm both are listed.",
-        "Submit a matching title word and observe missing results.",
-        "Clear the search to restore results; comment on one PR and confirm only it recovers in keyword results."
-      ]
-    },
-    {
       "name": "Pull request lists still link a deleted source branch, which opens a 404",
       "summary": "After a pull request's source branch is deleted (for example by merging with Delete branch), the pull request's own page shows the branch name as plain text, but every pull request list (repository, global, organization, milestone and subscription lists) still shows it as a link, which opens a Page Not Found error. The list template always links the branch without checking whether it still exists.",
       "expected": "Pull request lists show a deleted source branch as plain text, as the pull request page does, instead of linking to a missing page.",
@@ -767,19 +677,6 @@
         "Merge a pull request with Delete branch checked (or delete its source branch after closing it).",
         "Open the repository's Pull Requests list and show closed pull requests.",
         "Click the source branch name in that pull request's row."
-      ],
-      "severity": 3
-    },
-    {
-      "name": "Repository Reviewed by you search omits an approved pull request",
-      "summary": "On a repository's Pull Requests list, Type 'Reviewed by you' with a matching keyword shows No results for a pull request the user just approved, because submitting a review doesn't refresh the reviewer data in the search index.",
-      "expected": "Reviewed by you with a matching keyword lists every pull request the user has reviewed.",
-      "actual": "After alex approved a fresh pull request and the approval persisted on reload, the repository list with Reviewed by you and a matching title keyword showed No results. Without the keyword the pull request is listed; after alex adds an ordinary comment (which reindexes it), the keyword search finds it.",
-      "reproSteps": [
-        "As one user, open a pull request in a repository and request a review from a second user.",
-        "As the reviewer, submit an Approve review from Files Changed and reload to confirm it persists.",
-        "As the reviewer, open the repository's Pull Requests list, choose Reviewed by you and confirm the pull request is listed.",
-        "Search for a keyword from its title and observe No results."
       ],
       "severity": 3
     },
@@ -858,18 +755,6 @@
         "Open a pull request that can be merged and cannot fast-forward.",
         "In the merge box dropdown, choose Create merge commit and click the merge button.",
         "Check the pre-filled title, then merge and open the new commit on the base branch."
-      ],
-      "severity": 1
-    },
-    {
-      "name": "Saving an empty pull request title silently discards the edit",
-      "summary": "Clearing an existing draft pull request title and clicking Save closes the editor and restores the previous title without explaining why the change was rejected.",
-      "expected": "Reject the empty title with visible validation and keep the editor available to correct it.",
-      "actual": "The title editor closes, the previous title remains, and no validation or error message appears anywhere on the page (confirmed with a whole-page multimodal assertion).",
-      "reproSteps": [
-        "As repository owner eval, create a disposable branch from main, add a file and commit it through the browser.",
-        "Create a pull request with a nonempty WIP: title so it is Draft.",
-        "Open the pull request, click Edit beside the title, clear the title completely and click Save."
       ],
       "severity": 1
     },
@@ -986,6 +871,18 @@
         "In another tab edit main's base-only.txt to 'Main changed while merge form open' and commit.",
         "Return to the unchanged PR tab and confirm Create merge commit.",
         "Observe rejected merge alongside unchanged automatic-merge status and confirmation button."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Alt+Enter in the pull request Label filter includes the label instead of excluding it",
+      "summary": "On a repository's Pull Requests list, the Label filter says Alt+click or Alt+Enter excludes a label. Alt+click works, but highlighting a label and pressing Alt+Enter includes it, so pull requests with that label are still listed.",
+      "expected": "Alt+Enter on a highlighted label in the pull request Label filter excludes that label, like Alt+click.",
+      "actual": "After pressing Alt+Enter on the documentation label, the list reloaded still showing the pull request that has the documentation label.",
+      "reproSteps": [
+        "On a repository's Pull Requests list, open the Label filter.",
+        "Highlight a label used by one pull request with the arrow keys and press Alt+Enter.",
+        "Check whether pull requests with that label are excluded."
       ],
       "severity": 3
     }
