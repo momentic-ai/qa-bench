@@ -37,7 +37,6 @@ if (values.input) {
   // Explicit CSV inputs preserve the saved grades without relying on the current fixture checkout.
   comparison = await loadInputComparison(values.input);
 } else {
-  // Keep fixture selection compatible with existing local eval report directories.
   const fixtures = await selectComparisonFixtures(values.fixtures);
   const agents: Agent[] = [];
   for (const agent of AGENTS) {
@@ -52,7 +51,6 @@ if (values.input) {
     if (missing.length === 0) {
       agents.push(agent);
     } else if (missing.length < fixtures.length) {
-      // Partial coverage would total this agent over a different fixture set.
       throw new Error(
         `${agent} scores are missing for ${missing.map((fixture) => fixture.name).join(", ")}; run it for every selected fixture or merge with --input.`,
       );

@@ -105,7 +105,6 @@ export async function setupFixture(
       await cleanupFailedSetup(sandbox.sandboxId, error);
       options.signal.throwIfAborted();
       if (attempt === 3) {
-        // Exhausted setup retries never rerun an agent or reuse a dirty sandbox.
         throw error;
       }
       await retry(error, attempt);

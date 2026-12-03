@@ -15,7 +15,6 @@ const root = path.resolve(import.meta.dirname, "../../../..");
 // e2e refuses credentials with shorter passwords.
 const MIN_PASSWORD_LENGTH = 6;
 
-/** Brief text for an e2e run: how it's set up and which accounts e2e can sign in as. */
 export function e2eInstructions(fixture: Fixture) {
   const accounts = fixture.username ? fixtureAccounts(fixture) : [];
   const usable = accounts.filter(
@@ -34,11 +33,8 @@ export function e2eInstructions(fixture: Fixture) {
 }
 
 /**
- * Sets up the project the e2e skill expects: the CLI, the skill, and a config
- * that targets the fixture. Returns the agent shell's environment, which the
- * config reads its settings from. `broker` is a Browserbase broker URL;
- * without it e2e launches local Chromium. `settingsRecord` gets the settings
- * without passwords or the broker URL, as run evidence.
+ * Returns the agent shell's environment, which the config reads. Without
+ * `broker`, e2e launches local Chromium. `settingsRecord` omits secrets.
  */
 export async function prepareE2E({
   workspace,

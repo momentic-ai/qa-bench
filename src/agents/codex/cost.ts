@@ -70,7 +70,6 @@ export async function getCodexCost(codexHome: string): Promise<CodexCost> {
 
       const event = EventSchema.parse(JSON.parse(line));
       if (event.type === "turn_context") {
-        // Turn context records which model subsequent usage belongs to.
         model = TurnContextSchema.parse(event.payload).model ?? undefined;
         continue;
       }

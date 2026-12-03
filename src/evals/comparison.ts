@@ -42,7 +42,6 @@ export function groupScoresByRun(scores: LabeledScore[]) {
   for (const score of scores) {
     let group = groups.get(score.label);
     if (!group) {
-      // Create groups only for observed scores so no empty runs are exported.
       group = { agent: score.agent, label: score.label, scores: [] };
       groups.set(score.label, group);
     }
@@ -106,7 +105,6 @@ export async function loadComparison(
         score.agent !== agent ||
         score.fixture !== fixture.name
       ) {
-        // A fixture score file must describe exactly the selected agent and app.
         throw new Error(
           `Wrong or missing fixture/agent scores in ${file}; run eval for this agent and fixture.`,
         );
@@ -115,13 +113,11 @@ export async function loadComparison(
         score.ground_truth_sha256 !== hash ||
         score.ground_truth !== bugs.length
       ) {
-        // Prevent comparison across changed ground truth or outdated grading inputs.
         throw new Error(
           `Ground truth changed for ${fixture.name}; regrade the saved report for ${agent}.`,
         );
       }
       if (score.known_invalid_sha256 !== knownInvalid.hash) {
-        // Accepted invalid findings are grading inputs shared by every agent.
         throw new Error(
           `Known invalid findings changed for ${fixture.name}; regrade the saved report for ${agent}.`,
         );
@@ -137,7 +133,6 @@ export async function loadComparison(
       const label = await runLabel(agent, run.directory);
       const previousLabel = agentLabels.get(agent);
       if (previousLabel !== undefined && previousLabel !== label) {
-        // Latest runs per fixture can use different settings; totals must not mix them.
         throw new Error(
           `${agent} runs for the selected fixtures use different settings (${previousLabel}; ${label}). Select runs with --run-id or merge with --input.`,
         );
@@ -204,7 +199,6 @@ function reviewKey(score: LabeledScore) {
 
 export function buildComparison(scores: LabeledScore[]) {
   if (scores.length === 0) {
-    // Empty inputs cannot produce totals or dashboard runs.
     throw new Error("No fixture scores to merge or upload.");
   }
   const identities = new Set<string>();
@@ -212,12 +206,10 @@ export function buildComparison(scores: LabeledScore[]) {
   for (const score of scores) {
     const identity = JSON.stringify([score.label, score.fixture]);
     if (identities.has(identity)) {
-      // Repeated inputs must not double-count a session in aggregate metrics.
       throw new Error(`Duplicate scores for ${score.label}/${score.fixture}.`);
     }
     identities.add(identity);
     if (!score.ground_truth_sha256 || !score.known_invalid_sha256) {
-      // Aggregate rows have no unique reference provenance and cannot be merged again.
       throw new Error("Use per-fixture scores, not totals.");
     }
     const previous = references.get(score.fixture);
@@ -226,19 +218,16 @@ export function buildComparison(scores: LabeledScore[]) {
         previous.ground_truth_sha256 !== score.ground_truth_sha256 ||
         previous.ground_truth !== score.ground_truth
       ) {
-        // Explicit CSV inputs need the same reference checks as fixture-based loading.
         throw new Error(
           `Ground truth differs between agents for ${score.fixture}.`,
         );
       }
       if (previous.known_invalid_sha256 !== score.known_invalid_sha256) {
-        // Reference review changes affect the denominator even when positive references match.
         throw new Error(
           `Known invalid findings differ between agents for ${score.fixture}.`,
         );
       }
       if (previous.time_limit_ms !== score.time_limit_ms) {
-        // A comparison cannot mix recorded budgets with unknown or different budgets.
         throw new Error(
           `Mismatched time limits for ${score.fixture}; rerun all agents with the same --time-limit.`,
         );

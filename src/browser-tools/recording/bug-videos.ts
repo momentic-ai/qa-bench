@@ -83,7 +83,6 @@ function planClips(bugs: Bug[], frames: Frame[]) {
   return clips;
 }
 
-/** Quotes a path for an ffconcat manifest. */
 function quote(file: string) {
   return `'${file.replaceAll("'", "'\\''")}'`;
 }

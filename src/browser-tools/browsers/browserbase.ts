@@ -186,7 +186,6 @@ export class BrowserbaseSessions {
                 // Session finalization can lag a successful release acknowledgement.
                 await delay(500);
               } else {
-                // Invalid usage and exhausted retries remain explicitly incomplete.
                 throw err;
               }
             }

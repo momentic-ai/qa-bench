@@ -58,7 +58,6 @@ export class E2E extends TestingBrowser {
     const { workspace } = this;
     try {
       if (this.journal && workspace)
-        // Keep the bug-bash config, charters, repro tests and e2e reports as evidence.
         await cp(
           workspace,
           path.join(this.context.runDirectory, "e2e-workspace"),

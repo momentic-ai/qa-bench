@@ -26,7 +26,6 @@ export const CloudBrowserSchema = z
   .passthrough();
 export type CloudBrowser = z.infer<typeof CloudBrowserSchema>;
 
-/** Credentials belong to one eval invocation and never enter its artifacts. */
 export class BrowserUseClient {
   constructor(private readonly apiKey: string) {}
 

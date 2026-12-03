@@ -35,7 +35,7 @@ export const BrowserbaseUsageSchema = z.object({
 export function browserbaseSessionCost(input: unknown): BrowserSessionCost {
   const session = BrowserbaseUsageSchema.parse(input);
   if (!session.endedAt) {
-    // A still-running browser has no final duration; do not substitute the agent deadline.
+    // Do not substitute the agent deadline for a still-running browser.
     throw new Error("BROWSERBASE_SESSION_NOT_ENDED");
   }
   const seconds =

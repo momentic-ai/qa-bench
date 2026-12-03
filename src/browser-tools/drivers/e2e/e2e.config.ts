@@ -12,7 +12,6 @@ export default {
       app: { url: targetUrl },
     },
   ],
-  // Each explore and repro records a replay for reviewing its findings.
   video: "on",
   credentials,
   agents: {

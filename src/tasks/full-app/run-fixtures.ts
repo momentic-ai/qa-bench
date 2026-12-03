@@ -34,7 +34,6 @@ export async function runFullAppFixtures({
   const fixtures =
     selectedFixtures ?? (await selectComparisonFixtures(options.fixtures));
   if (!process.env.E2B_API_KEY) {
-    // Fail before allocating fixtures when provisioning cannot authenticate.
     throw new Error("E2B_API_KEY is required.");
   }
   await definition.validateEnvironment(
@@ -203,7 +202,6 @@ async function runFixture({
       errors: run.errors.map(String),
     });
     if (run.errors.length > 0) {
-      // Preserve partial artifacts while preventing failed runs from appearing successful.
       throw new AggregateError(
         run.errors,
         `${fixture.name} did not finish cleanly; saved results and errors are in ${reportDirectory}`,

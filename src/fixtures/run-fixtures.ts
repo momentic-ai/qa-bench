@@ -116,14 +116,12 @@ export async function runFixtures(
             (error !== options.signal.reason &&
               !(error instanceof Error && error.name === "AbortError"))
           ) {
-            // Cancellation is expected; startup and cleanup failures still need reporting.
             throw error;
           }
         } finally {
           clearTimeout(startupTimer);
         }
       })().catch((error: unknown) => {
-        // Report each failure immediately, while other fixtures remain available.
         reportFailure(fixture.name, error);
         throw error;
       }),

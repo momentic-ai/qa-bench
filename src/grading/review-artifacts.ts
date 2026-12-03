@@ -144,7 +144,6 @@ export async function writeReviewArtifacts({
       (item) => item.findingIndex === index,
     );
     if (!severity || !(hit || invalid || duplicate || unverified)) {
-      // Incomplete assessments cannot produce a trustworthy human review queue.
       throw new Error(
         `Missing review classification or severity for finding ${index}.`,
       );
@@ -187,7 +186,6 @@ export async function writeReviewArtifacts({
       rowSeverity = String(target.severity);
     }
     if ((invalid || outsideInvalid) && reference && "reason" in reference) {
-      // Preserve the human's rejection rationale separately from the model's matching explanation.
       referenceLines.push(`reason: ${text(reference.reason)}`);
     }
     const canonicalDuplicate = duplicate ?? outsideDuplicate;

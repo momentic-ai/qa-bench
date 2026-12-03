@@ -23,17 +23,14 @@ try {
     timeoutMs <= 0 ||
     timeoutMs > 86_400_000 - STARTUP_TIMEOUT_MS
   ) {
-    // Explicit units and bounded timers prevent accidental immediate or unbounded shutdown.
     throw new Error(
       "--timeout requires a positive duration up to 23h45m, e.g. 30s, 30m, or 2h.",
     );
   }
   if (values.all && positionals.length) {
-    // An explicit selection and the whole catalog are mutually exclusive.
     throw new Error("Use fixture names or --all, not both.");
   }
   if (!positionals.length && !values.all && !values.list) {
-    // Listing is safe; starting every paid sandbox requires an explicit selection.
     throw new Error(
       "Use pnpm start-fixture <fixture...> --timeout 30m, --all, or --list.",
     );
@@ -42,10 +39,8 @@ try {
   if (!positionals.length) requestedNames = await listAppFixtureNames();
   const fixtures = await selectBenchmarkFixtures({ requestedNames });
   if (values.list) {
-    // Discovery and manifest validation need no E2B or model API calls.
     fixtures.forEach((fixture) => process.stdout.write(`${fixture.name}\n`));
   } else {
-    // All backends expose the same start/stop contract; this catalog uses E2B.
     const controller = new AbortController();
     const onInterrupt = () => {
       process.exitCode = 130;
@@ -63,7 +58,6 @@ try {
         { timeoutMs, signal: controller.signal },
       );
       if (!success && !process.exitCode) {
-        // Failed startup or deletion remains visible to shell automation.
         process.exitCode = 1;
       }
     } finally {

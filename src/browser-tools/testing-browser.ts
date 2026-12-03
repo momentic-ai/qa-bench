@@ -20,7 +20,6 @@ export type BrowserOptions = {
   preventCheating: boolean;
   /** Records each browser and cuts a video clip per bug. */
   recordBugs: boolean;
-  /** Where the agent discovers skills. */
   skillOwner: ".agents" | ".claude";
   e2eModel: E2EModel;
 };
@@ -36,7 +35,6 @@ export type PreparedBrowser = {
   /** agent-browser and e2e need network access and background processes from the shell. */
   unsandboxedShell: boolean;
   subagents?: boolean;
-  /** Appended to the task brief. */
   instructions?: string;
 };
 
@@ -49,7 +47,6 @@ type BrowserToolSetup = Omit<
 export abstract class TestingBrowser {
   readonly artifacts: string;
   private browsers: BrowserbaseSessions | LocalChromium | undefined;
-  /** The run's browser frames and their log, for cutting bug videos. */
   private browserLog: string;
   private frames: string;
   private recorder: BrowserRecorder | undefined;
@@ -123,7 +120,6 @@ export abstract class TestingBrowser {
     await this.recorder?.stop();
   }
 
-  /** Cuts a video clip for each bug from the browsers' frames, then deletes the frames. */
   async recordBugs(
     bugs: { id: string; submittedAt: string }[],
     signal: AbortSignal,

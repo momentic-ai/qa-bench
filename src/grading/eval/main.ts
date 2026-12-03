@@ -142,7 +142,6 @@ await Promise.all(
   Array.from({ length: 8 }, async () => {
     while (next < cases.length) {
       const item = cases[next++];
-      // A judge answer that fails validation is a failed case, not a failed eval.
       results.push(
         await runCase(item).catch((err: unknown) => ({
           name: item.finding.name,

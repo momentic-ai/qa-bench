@@ -214,7 +214,6 @@ export async function readScores(file: string) {
   const source = await readFile(file, "utf8");
   const header = source.split(/\r?\n/, 1)[0];
   if (header !== HEADER) {
-    // Older scores lack the current reference-based severity and disposition metrics.
     throw new Error(
       `Outdated score format in ${file}; regrade the saved report with the current eval harness before comparing.`,
     );
@@ -238,11 +237,9 @@ export async function readScores(file: string) {
             "outside_area_known_invalid_sha256",
           ].includes(key)
         ) {
-          // Identity, review paths, and grading metadata remain strings in CSV.
           return [key, value];
         }
         if (key === "partial" || key === "cost_complete") {
-          // Parse booleans explicitly; the string "false" is truthy in JS.
           return [key, z.enum(["true", "false"]).parse(value) === "true"];
         }
         if (
@@ -254,11 +251,9 @@ export async function readScores(file: string) {
           ].includes(key) &&
           value === ""
         ) {
-          // Unknown costs and undefined precision must not silently become zero.
           return [key, null];
         }
         if (!value.trim()) {
-          // Required counts cannot be inferred from missing CSV measurements.
           throw new Error(`Missing ${key} in ${file}`);
         }
         return [key, Number(value)];
@@ -266,7 +261,6 @@ export async function readScores(file: string) {
     );
     const parsed = ScoreSchema.safeParse(numeric);
     if (!parsed.success) {
-      // Mixed grader versions or inconsistent counts require a fresh grade.
       throw new Error(
         `Invalid saved scores in ${file}; regrade the saved report with the current eval harness. ${parsed.error.message}`,
       );
@@ -278,7 +272,6 @@ export async function readScores(file: string) {
 
 export function totalScores(scores: Score[], agent: string): Score {
   if (scores.length === 0) {
-    // Empty selections cannot produce a meaningful total or duration.
     throw new Error(`No saved scores for ${agent}`);
   }
   const total = scores.reduce(

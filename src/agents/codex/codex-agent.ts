@@ -151,7 +151,6 @@ export class CodexAgent extends CodingAgent {
       (event) => this.handleProgress(event),
       false,
     );
-    // Own the observer even if termination precedes the caller awaiting completion.
     this.pending.push(Promise.allSettled([completion]));
     return { completion };
   }
@@ -171,7 +170,6 @@ export class CodexAgent extends CodingAgent {
   protected async stop() {
     this.execution.abort();
     try {
-      // Closing the dedicated app-server kills its process group and awaits tool handlers.
       await this.server?.close();
     } finally {
       await Promise.all(this.pending);

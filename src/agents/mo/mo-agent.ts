@@ -48,7 +48,6 @@ export class MoAgent implements EvalAgent {
         String(this.context.maxConcurrentSubAgents),
       );
     }
-    // The CLI/API cannot recover an ID if cancellation loses an accepted start response.
     const session = SessionSchema.parse(
       JSON.parse(await this.mo(startArgs, signal)),
     );
@@ -61,7 +60,6 @@ export class MoAgent implements EvalAgent {
       executionSignal.throwIfAborted();
       this.completed = true;
     });
-    // Attach a rejection handler immediately and drain it during termination.
     this.pending.push(Promise.allSettled([completion]));
     return { completion };
   }
@@ -151,7 +149,6 @@ export class MoAgent implements EvalAgent {
 
   private async stopSession() {
     if (!this.sessionId) {
-      // Startup can fail before a remote session becomes available to stop.
       return;
     }
     await this.mo(
@@ -203,7 +200,6 @@ export class MoAgent implements EvalAgent {
 
   private requireSessionId() {
     if (!this.sessionId) {
-      // Commands cannot safely target an unidentified hosted session.
       throw new Error("Mo did not return a session ID.");
     }
     return this.sessionId;

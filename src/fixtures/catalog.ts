@@ -199,7 +199,6 @@ export async function selectBenchmarkFixtures({
   const fixtures = await Promise.all(
     selected.map(async ({ name, directory }): Promise<Fixture | null> => {
       if (filterFixture && !(await filterFixture({ name, directory }))) {
-        // Caller-supplied selection policy can omit recipes before they are loaded.
         return null;
       }
       return loadAppDeployment(name, directory, roots);

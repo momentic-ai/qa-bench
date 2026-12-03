@@ -19,7 +19,6 @@ export const ReportSchema = z
   })
   .strict();
 
-/** A bug's video clip, cut from its browser recording. */
 export const BugRecordingSchema = z
   .object({
     /** The clip is artifacts/<artifactId>.mp4 in the report directory. */
@@ -30,7 +29,6 @@ export const BugRecordingSchema = z
   .strict();
 export type BugRecording = z.infer<typeof BugRecordingSchema>;
 
-/** A Codex, Claude or Browser Use report, whose bugs may carry a video clip. */
 export const CodingAgentReportSchema = ReportSchema.extend({
   bugs: z.array(
     FindingSchema.extend({ recording: BugRecordingSchema.optional() }).strict(),

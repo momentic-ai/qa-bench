@@ -11,10 +11,8 @@ import { writeJson } from "../../shared/json-file";
 type Report = z.infer<typeof LenientReportSchema>;
 
 /**
- * Records a Browser Use browser over its own CDP connection and notes when each
- * bug first appears in the saved report, so each bug gets a clip like Codex's.
- * Bugs are matched by name and occurrence. A bug's time is when a poll, or the
- * final report if no poll saw it, first showed it.
+ * A bug's time is when a poll of the saved report, or the final report if no
+ * poll saw it, first showed it. Bugs are matched by name and occurrence.
  */
 export class BrowserUseBugVideos {
   private readonly recorder: BrowserRecorder;
@@ -34,7 +32,6 @@ export class BrowserUseBugVideos {
     this.recorder = new BrowserRecorder(this.browserLog, this.frames);
   }
 
-  /** Records the browser over its own CDP connection. */
   record(cdpUrl: string) {
     this.recorder.record(cdpUrl);
   }
@@ -114,7 +111,6 @@ export class BrowserUseBugVideos {
       process.stderr.write(`Bug videos failed: ${String(err)}\n`);
       return report;
     } finally {
-      // Leftover frames only cost disk space; they must not lose the report.
       await rm(this.frames, { recursive: true, force: true }).catch(() => {});
       await rm(this.browserLog, { force: true }).catch(() => {});
     }

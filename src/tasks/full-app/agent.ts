@@ -18,12 +18,10 @@ export type ExtraAgent = {
   create(
     options: FullAppOptions,
   ): EvalAgentDefinition | Promise<EvalAgentDefinition>;
-  /** Reads the reports the agent saves, for grading. */
   reader: AgentReportReader;
 };
 export type ExtraAgents = Readonly<Record<string, ExtraAgent>>;
 
-/** Selects a built-in agent or one of extraAgents by --agent. */
 export function selectFullAppAgent(
   options: FullAppOptions,
   extraAgents: ExtraAgents,

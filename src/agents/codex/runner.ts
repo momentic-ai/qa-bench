@@ -17,13 +17,12 @@ export const codexRunner: AgentReportReader = {
     const parsedCost = cost === null ? null : CodexCostSchema.parse(cost);
     const costUsd = parsedCost?.estimatedUsd ?? null;
     if (costUsd !== null && (!Number.isFinite(costUsd) || costUsd < 0)) {
-      // Invalid cost data must not produce misleading efficiency metrics.
       throw new Error(`Invalid Codex report cost in ${directory}.`);
     }
     return {
       bugs: report.bugs,
       costUsd,
-      // Legacy token-only reports retain their subtotal but lack browser accounting.
+      // Token-only reports lack browser accounting.
       costComplete: costUsd !== null && parsedCost?.costComplete === true,
       durationSeconds: await readReportDuration(directory),
     };

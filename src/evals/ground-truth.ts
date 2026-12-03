@@ -52,7 +52,6 @@ export async function loadGroundTruth(labels: LabelSource) {
   const file = labelFiles(labels, "ground-truth.json").join(", ");
   const parsed = LoadedGroundTruthSchema.safeParse(JSON.parse(text));
   if (!parsed.success) {
-    // Report every missing/invalid weight before refusing to load this fixture.
     const severities = parsed.error.issues.filter(
       (issue) => issue.path[0] === "bugs" && issue.path[2] === "severity",
     );
@@ -73,7 +72,6 @@ export async function loadKnownInvalid(labels: LabelSource) {
     contents = await readDataset(labels, "known-invalid.json");
   } catch (err) {
     if (!(err instanceof Error && "code" in err && err.code === "ENOENT")) {
-      // Malformed or unreadable references must fail instead of silently changing grades.
       throw err;
     }
     contents = '{"bugs":[]}\n';

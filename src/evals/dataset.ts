@@ -22,7 +22,6 @@ export function labelFiles(labels: LabelSource, filename: string) {
   return labels.areas.map((area) => path.join(area, filename));
 }
 
-/** Reads a label file from a fixture's folder, or combines it across the fixture's areas. */
 export async function readDataset(
   labels: LabelSource,
   filename: string,

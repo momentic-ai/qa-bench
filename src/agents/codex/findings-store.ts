@@ -92,7 +92,6 @@ export class FindingsStore {
         this.bugs.set(id, { bug, submittedAt });
       };
     } else if (tool === "remove_bug") {
-      // Retractions remove disproved or duplicate findings before scoring.
       const { id } = RemoveBugSchema.parse(args);
       apply = () => {
         this.bugs.delete(id);
@@ -107,7 +106,6 @@ export class FindingsStore {
         );
       };
     } else {
-      // Unknown tools must fail explicitly instead of looking like saved data.
       throw new Error(`Unknown reporting tool: ${tool}`);
     }
     const update = this.pending.then(async () => {
@@ -124,9 +122,8 @@ export class FindingsStore {
         throw err;
       }
     });
-    // Keep the queue usable after a failed write; the caller still receives and logs its rejection.
+    // Keep the queue usable after a failed write; the caller still gets the rejection.
     this.pending = update.catch(() => {});
-    // Tool success is acknowledged only after its atomic file replacement.
     return update;
   }
 
@@ -148,7 +145,6 @@ export class FindingsStore {
     });
   }
 
-  /** Accepted bugs with when each was first submitted. */
   async submissions() {
     await this.pending;
     return [...this.bugs].map(([id, { submittedAt }]) => ({ id, submittedAt }));

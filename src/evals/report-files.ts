@@ -286,7 +286,6 @@ export async function verifyCaseMetadata(directory: string, fixture: Fixture) {
       revisionSha: fixture.revisionSha,
     };
     if (!isDeepStrictEqual(saved, expected)) {
-      // The case may have changed while its ground-truth labels stayed the same.
       throw new Error(
         `PR case changed for ${fixture.name}; rerun this agent's eval in ${directory}.`,
       );
@@ -299,7 +298,6 @@ export async function readReportDuration(directory: string) {
     JSON.parse(await readFile(path.join(directory, "duration.json"), "utf8")),
   );
   if (valid === false || !Number.isFinite(duration) || duration <= 0) {
-    // Rates require a measured, positive duration.
     throw new Error(`Invalid report duration in ${directory}.`);
   }
   return duration;

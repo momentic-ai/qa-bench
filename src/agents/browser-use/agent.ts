@@ -164,7 +164,6 @@ ${hostedAgentRules({
       );
   }
 
-  /** The browser only serves cost and videos, so a failed lookup is logged, not fatal. */
   private async watchBrowser(signal: AbortSignal) {
     if (!this.session) return;
     const browser = await this.client
@@ -211,7 +210,6 @@ ${hostedAgentRules({
         },
       );
     } catch (error) {
-      // Without a follow-up, the original run's end still ends the session.
       this.interruptedRunIds.delete(runId);
       throw error;
     }
@@ -268,7 +266,6 @@ ${hostedAgentRules({
       try {
         await this.stopRuns();
       } finally {
-        // Stop recording and the browser even if the runs did not stop cleanly.
         await this.videos?.stop();
         await this.stopBrowser();
       }
@@ -400,14 +397,12 @@ ${hostedAgentRules({
         ...cost,
         browserUsd: browserCost,
         estimatedUsd: costUsd,
-        // Complete only once the browser stopped and charges had time to settle.
         costComplete:
           costUsd !== null &&
           browserCost !== null &&
           this.stoppedAt !== undefined,
       });
     } catch (error) {
-      // A failed cost export must not discard otherwise usable findings.
       if (signal.aborted) throw error;
     }
     return {

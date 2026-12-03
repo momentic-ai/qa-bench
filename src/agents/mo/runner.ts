@@ -29,7 +29,6 @@ export const moRunner: AgentReportReader = {
             .totals.filter((total) => total.currency === "mo_spend")
             .reduce((sum, total) => sum + total.amount, 0);
     if (costUsd !== null && (!Number.isFinite(costUsd) || costUsd < 0)) {
-      // Invalid cost data must not produce misleading efficiency metrics.
       throw new Error(`Invalid Mo report cost in ${directory}.`);
     }
     const bugs = findings.filter((finding) => finding.kind === "bug");

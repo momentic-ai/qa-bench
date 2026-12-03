@@ -69,7 +69,6 @@ export abstract class CodingAgent implements EvalAgent {
         ...(recordBugs ? { recordBugs } : {}),
       },
       validateEnvironment: async () => {
-        // Only a local Chromium the harness launches is recorded.
         if (recordBugs && (browserTool === "e2e" || browser !== "local"))
           throw new Error("Bug recording needs a local, non-e2e browser.");
         if (!process.env[this.apiKey])
@@ -141,7 +140,6 @@ export abstract class CodingAgent implements EvalAgent {
   async terminate() {
     this.findings.seal();
     try {
-      // Videos help human review but never block shutdown.
       await this.browser.stopRecording().catch(() => {});
       await this.stop();
     } finally {
@@ -177,7 +175,6 @@ export abstract class CodingAgent implements EvalAgent {
           );
         }
       } catch (err) {
-        // Videos help human review but never decide a run's result.
         process.stderr.write(`Bug videos failed: ${String(err)}\n`);
       }
     return {

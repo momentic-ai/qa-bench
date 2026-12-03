@@ -4,16 +4,11 @@ import { Browser, Page, chromium } from "playwright-core";
 
 import { appendBrowserLog } from "./bug-videos";
 
-// Same capture as Mo's original-video spool: the active tab's screencast at
-// most 1280x720, one frame per 100 ms at most, each saved as a timestamped JPEG.
+// Matches Mo's original-video spool: the active tab at most 1280x720.
 const FRAME_INTERVAL_MS = 100;
 const MAX_FRAME_BYTES = 4 * 1024 * 1024;
 const SCREENCAST = { size: { width: 1280, height: 720 } };
 
-/**
- * Saves a run's frames as JPEG files and lists each with its time in the
- * browser log. Like Mo's spool it keeps at most one frame per 100 ms.
- */
 class FrameSpool {
   private next = 0;
   private lastFrameAt = -Infinity;
@@ -36,21 +31,16 @@ class FrameSpool {
       .then(() =>
         appendBrowserLog(this.log, { at: new Date(at).toISOString(), frame }),
       )
-      // Capture is best effort; a lost frame only lengthens its predecessor.
+      // A lost frame only lengthens its predecessor.
       .catch(() => undefined);
   }
 
-  /** Waits for the frames still being saved. */
   async flush() {
     await this.writing;
   }
 }
 
-/**
- * Records one browser over its own connection. It only watches: it never
- * sends input to a page, so recording cannot change the agent's results.
- * Like Mo's session, it shows one tab: the newest that is still open.
- */
+/** Never sends input to a page. Like Mo, it shows the newest open tab. */
 class RecordedBrowser {
   private browser: Promise<Browser | undefined>;
   private pages: Page[] = [];
@@ -105,7 +95,6 @@ class RecordedBrowser {
   }
 }
 
-/** Records every browser a run's broker hands out, for bug videos. */
 export class BrowserRecorder {
   private browsers: RecordedBrowser[] = [];
   private spool: FrameSpool;

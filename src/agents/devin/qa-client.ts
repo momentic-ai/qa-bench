@@ -9,7 +9,6 @@ export class DevinApiError extends Error {
   }
 }
 
-/** Credentials belong to one eval invocation and never enter its artifacts. */
 export class DevinQaClient {
   constructor(
     private readonly organizationId: string,

@@ -138,23 +138,19 @@ export class CodexAppServer {
       return;
     }
     if (typeof message.id === "number") {
-      // Ordinary replies settle the matching client request.
       const pending = this.pending.get(message.id);
       if (!pending) {
         // Aborted requests may still receive late replies from the subprocess.
         return;
       }
       if (message.error !== undefined) {
-        // RPC failures must remain visible, including rejected steering.
         pending.reject(new Error(JSON.stringify(message.error)));
       } else {
-        // Callers validate their method-specific response shape.
         pending.resolve(message.result);
       }
       return;
     }
     if (!message.method) {
-      // Only method-bearing envelopes can be execution notifications.
       return;
     }
     const notification = NotificationSchema.parse(value);
@@ -184,12 +180,10 @@ export class CodexAppServer {
 
   private enqueueNotification(notification: CodexNotification) {
     if (this.notificationWaiter) {
-      // One execution loop consumes events; message delivery only sends RPCs.
       const waiter = this.notificationWaiter;
       this.notificationWaiter = null;
       waiter.resolve(notification);
     } else {
-      // Startup may emit events before the execution loop begins.
       this.notifications.push(notification);
     }
   }
@@ -208,7 +202,6 @@ export class CodexAppServer {
       return;
     }
     if (method !== "item/tool/call") {
-      // Reject unsupported requests instead of leaving the agent waiting forever.
       await this.write({
         id,
         error: { code: -32601, message: `Unsupported eval request: ${method}` },
@@ -256,7 +249,6 @@ export class CodexAppServer {
 
   request(method: string, params: unknown, signal: AbortSignal) {
     if (this.failure !== undefined) {
-      // A broken transport cannot accept additional RPCs.
       throw this.failure;
     }
     const requestSignal = AbortSignal.any([
@@ -289,7 +281,6 @@ export class CodexAppServer {
         `${JSON.stringify({ id, method, params })}\n`,
         (err) => {
           if (err) {
-            // A failed pipe write settles the request without waiting for its timeout.
             finish();
             reject(err);
           }
@@ -302,11 +293,9 @@ export class CodexAppServer {
     signal.throwIfAborted();
     const notification = this.notifications.shift();
     if (notification) {
-      // Preserve arrival order for events emitted during startup.
       return Promise.resolve(notification);
     }
     if (this.failure !== undefined) {
-      // Transport failure must wake completion even without another notification.
       throw this.failure;
     }
     return new Promise((resolve, reject) => {
@@ -399,7 +388,6 @@ export class CodexAppServer {
         if (notification.method === "turn/completed") turnCompleted = true;
       }
       if (this.failure !== undefined) {
-        // A later failure can already be known while earlier events remain queued.
         throw this.failure;
       }
       if (
@@ -408,7 +396,7 @@ export class CodexAppServer {
         this.activeTurns.size === 0 &&
         this.notifications.length === 0
       ) {
-        // Goal completion alone is insufficient: parent and observed children must finish.
+        // The parent and observed child turns must also finish.
         return;
       }
     }
@@ -432,7 +420,6 @@ export class CodexAppServer {
               signal,
             );
           } else {
-            // An idle parent needs a new turn to receive the instruction.
             TurnResponseSchema.parse(
               await this.request(
                 "turn/start",
@@ -448,10 +435,9 @@ export class CodexAppServer {
         } catch (err) {
           signal.throwIfAborted();
           if (attempt > 0 || this.activeTurns.get(threadId) === activeTurnId) {
-            // Retry only a changed turn precondition, never unrelated provider failures.
+            // Retry only when the active turn changed under the request.
             throw err;
           }
-          // Retry a rejected RPC only if its active-turn precondition changed.
         }
       }
     } finally {
@@ -477,12 +463,10 @@ export class CodexAppServer {
           // Subagents and MCP subprocesses share this eval's process group.
           process.kill(-this.child.pid, signal);
         } else {
-          // Windows supports stopping the app-server process directly.
           this.child.kill(signal);
         }
       } catch (err) {
         if (!(err instanceof Error && "code" in err && err.code === "ESRCH")) {
-          // A process that just exited is harmless; permission and other failures are not.
           throw err;
         }
       }

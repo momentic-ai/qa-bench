@@ -8,13 +8,9 @@ import { z } from "zod";
 const VersionSchema = z.object({ webSocketDebuggerUrl: z.url() });
 
 /**
- * A local CDP port for agent-browser that gives every session its own browser.
- *
- * A new agent-browser session reads /json/version from its --cdp port, then
- * connects to the returned WebSocket path on that same port, whatever host the
- * response names. So each /json/version request takes a new browser from the
- * broker (Browserbase, or local Chromium when recording) and answers with a
- * local path, and connections to that path are piped to the browser.
+ * Gives every agent-browser session its own browser. agent-browser connects to
+ * the /json/version WebSocket path on its --cdp port whatever host the response
+ * names, so each request takes a new broker browser and answers a local path.
  */
 export async function startBrowserbaseRelay(supervisor: string) {
   const browsers = new Map<string, URL>();
@@ -88,7 +84,6 @@ function pipeWebSocket(
   head: Buffer,
   browser: URL,
 ) {
-  // Browserbase uses wss; a recorded local Chromium uses ws.
   const secure = browser.protocol === "wss:";
   const upstream = secure
     ? tls.connect({

@@ -41,7 +41,6 @@ export function setupSandboxCleanup(
     }
     process.exitCode = exitCode;
     controller.abort();
-    // Workers stop agents and collect saved findings before deleting their fixtures.
   }
 
   const onInterrupt = () => interrupt(130);
@@ -65,7 +64,6 @@ export function setupSandboxCleanup(
           if (outcome.status === "rejected") failures.push(outcome.reason);
         }
         if (failures.length > 0) {
-          // Attempt all sandbox deletions before surfacing cleanup failures.
           throw new AggregateError(failures, "Could not delete E2B sandboxes.");
         }
       } finally {

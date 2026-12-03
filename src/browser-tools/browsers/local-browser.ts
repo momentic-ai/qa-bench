@@ -48,7 +48,6 @@ function running(child: ChildProcess | undefined): child is ChildProcess {
   return child?.exitCode === null && child.signalCode === null;
 }
 
-/** Asks Chromium to quit over CDP. */
 async function closeBrowser(webSocketUrl: string) {
   const socket = new WebSocket(webSocketUrl);
   await once(socket, "open", { signal: AbortSignal.timeout(5_000) });
@@ -57,7 +56,6 @@ async function closeBrowser(webSocketUrl: string) {
 
 type Chromium = { child: ChildProcess; profile: string; webSocketUrl?: string };
 
-/** Launches a headless Chromium with a debugging port. */
 async function launchChromium(browsers: Chromium[]) {
   const executable = chromiumExecutable();
   const profile = await mkdtemp(path.join(tmpdir(), "qa-bench-chromium-"));
@@ -113,11 +111,7 @@ async function stopChromium({ child, profile, webSocketUrl }: Chromium) {
   await rm(profile, { recursive: true, force: true, maxRetries: 5 });
 }
 
-/**
- * A local CDP endpoint that launches a new headless Chromium for each
- * connection, like the Browserbase broker. The agent's tool and the bug-video
- * recorder both connect to each one.
- */
+/** Launches a new headless Chromium per connection, like the Browserbase broker. */
 export class LocalChromium {
   private browsers: Chromium[] = [];
   private server = createServer();
@@ -127,7 +121,6 @@ export class LocalChromium {
 
   constructor(private onStart: (webSocketUrl: string) => void) {}
 
-  /** Starts the endpoint and returns its URL. */
   async start() {
     this.server.on("request", async (request, response) => {
       if (request.method !== "GET" || request.url !== this.route) {
@@ -163,7 +156,6 @@ export class LocalChromium {
     return `http://127.0.0.1:${address.port}${this.route.replace(/json\/version\/$/, "")}`;
   }
 
-  /** A local browser has no hosting cost. */
   async cost() {
     return undefined;
   }

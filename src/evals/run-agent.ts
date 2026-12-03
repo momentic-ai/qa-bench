@@ -102,7 +102,6 @@ export async function runAgent({
   });
   const completion = started.then((execution) => {
     if (execution) {
-      // Existing adapters can finish early without adding a fifth lifecycle method.
       return execution.completion;
     }
     return deadline;
@@ -130,7 +129,7 @@ export async function runAgent({
     );
   })().catch((err: unknown) => {
     if (!runSignal.aborted) {
-      // Steering is best effort; failed delivery must not disable the deadline.
+      // Failed steering must not disable the deadline.
       errors.push(err);
     }
   });
@@ -156,13 +155,10 @@ export async function runAgent({
   const stoppedAt = Date.now();
   let stopReason: AgentRun["stopReason"] = "failed";
   if (signal.aborted) {
-    // A user interruption is separate from reaching the configured budget.
     stopReason = "cancelled";
   } else if (budget.signal.aborted) {
-    // Budget exhaustion is a comparable partial result, not a provider failure.
     stopReason = "time_limit";
   } else if (completed) {
-    // Natural completion may happen before the finalization window.
     stopReason = "completed";
   }
 

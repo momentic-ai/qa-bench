@@ -72,12 +72,10 @@ async function captureCommand(
         // CLI children belong to the same process group on Unix.
         process.kill(-child.pid, killSignal);
       } else {
-        // Windows has no negative-PID process-group API.
         child.kill(killSignal);
       }
     } catch (err) {
       if (!(err instanceof Error && "code" in err && err.code === "ESRCH")) {
-        // An already-exited process is harmless; other kill failures must be reported.
         failure ??= err;
       }
     }
@@ -106,11 +104,9 @@ async function captureCommand(
       child.once("close", resolve),
     );
     if (failure !== undefined) {
-      // Report cancellation and transport failures after the subprocess is reaped.
       throw failure;
     }
     if (code !== 0) {
-      // Failed CLI operations carry stderr without discarding earlier saved findings.
       throw new Error(
         `${command} ${args[0] ?? ""} failed (${code}): ${stderr.trim()}`,
       );

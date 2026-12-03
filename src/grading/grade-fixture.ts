@@ -123,7 +123,6 @@ export async function gradeFixture(
     JSON.parse(await readFile(path.join(directory, "duration.json"), "utf8")),
   );
   if ((duration.errors?.length ?? 0) > 0) {
-    // Harness failures cannot become apparently valid benchmark scores.
     throw new Error(
       `Invalid report duration in ${directory}: execution errors were recorded.`,
     );
@@ -308,7 +307,6 @@ export async function judge(
 ): Promise<Assessment> {
   signal?.throwIfAborted();
   if (bugs.length === 0) {
-    // An empty report needs no model inference and has no classified claims.
     return {
       matches: [],
       invalidMatches: [],
