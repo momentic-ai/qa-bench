@@ -16,9 +16,9 @@ export type Assessment = {
   severities: (Reason & { severity: KnownBug["severity"] })[];
 };
 
-export function scoreAssessment(
+export function scoreAssessment<Bug extends Pick<KnownBug, "severity">>(
   assessment: Assessment,
-  groundTruth: KnownBug[],
+  groundTruth: Bug[],
 ) {
   const matches = assessment.matches.map((match) => ({
     ...groundTruth[match.groundTruthIndex],

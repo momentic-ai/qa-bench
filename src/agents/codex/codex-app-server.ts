@@ -95,12 +95,25 @@ export class CodexAppServer {
       tool: string,
       args: unknown,
     ) => Promise<void>,
+    features: Record<string, boolean> = {},
   ) {
-    this.child = spawn(process.execPath, [command, "app-server", "--stdio"], {
-      env,
-      detached: process.platform !== "win32",
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+    this.child = spawn(
+      process.execPath,
+      [
+        command,
+        "app-server",
+        "--stdio",
+        ...Object.entries(features).flatMap(([name, enabled]) => [
+          "-c",
+          `features.${name}=${enabled}`,
+        ]),
+      ],
+      {
+        env,
+        detached: process.platform !== "win32",
+        stdio: ["pipe", "pipe", "pipe"],
+      },
+    );
     this.exit = new Promise((resolve) =>
       this.child.once("close", () => {
         this.exited = true;

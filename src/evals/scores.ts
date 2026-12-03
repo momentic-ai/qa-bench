@@ -170,8 +170,6 @@ export const ScoreSchema = z
     return Math.abs(score.outside_area_precision - outsidePrecision) < 1e-10;
   }, "Inconsistent counts or metrics in saved scores");
 export type Score = z.infer<typeof ScoreSchema>;
-const COLUMNS = ScoreSchema.keyof().options;
-const HEADER = COLUMNS.join(",");
 
 export const REPORTS_DIRECTORY = path.resolve(
   import.meta.dirname,
@@ -187,8 +185,18 @@ export function reportDirectory(
 }
 
 export function scoresCsv(scores: Score[]) {
-  const parsed = scores.map((score) => ScoreSchema.parse(score));
-  const columns = COLUMNS;
+  return scoreTableCsv(ScoreSchema, scores);
+}
+
+/** CSV for scores of ScoreSchema or a schema that extends it with more columns. */
+export function scoreTableCsv<S extends z.ZodObject>(
+  schema: S,
+  scores: z.input<S>[],
+) {
+  const columns = Object.keys(schema.shape);
+  const parsed = scores.map((score) =>
+    z.record(z.string(), z.unknown()).parse(schema.parse(score)),
+  );
   return (
     [
       columns.join(","),
@@ -196,7 +204,8 @@ export function scoresCsv(scores: Score[]) {
         columns
           .map((column) => {
             const value = score[column];
-            const cell = value === null ? "" : String(value);
+            const cell =
+              value === null || value === undefined ? "" : String(value);
             if (/[",\r\n]/.test(cell)) return `"${cell.replaceAll('"', '""')}"`;
             return cell;
           })
@@ -211,55 +220,53 @@ export async function writeScores(file: string, scores: Score[]) {
 }
 
 export async function readScores(file: string) {
+  return readScoreTable(ScoreSchema, file);
+}
+
+// A CSV cell is text: read it as text, a boolean or a number, whichever its column accepts.
+function cellValue(field: z.core.$ZodType, value: string) {
+  const flag = { true: true, false: false }[value];
+  const number = value.trim() ? Number(value) : undefined;
+  for (const candidate of [value, flag, number])
+    if (candidate !== undefined && z.safeParse(field, candidate).success)
+      return candidate;
+  return value;
+}
+
+/** Reads scores saved by scoreTableCsv; columns with a default may be absent. */
+export async function readScoreTable<S extends z.ZodObject>(
+  schema: S,
+  file: string,
+): Promise<z.output<S>[]> {
   const source = await readFile(file, "utf8");
-  const header = source.split(/\r?\n/, 1)[0];
-  if (header !== HEADER) {
+  const header = source.split(/\r?\n/, 1)[0].split(",");
+  const columns = Object.keys(schema.shape);
+  const required = columns.filter(
+    (column) => schema.shape[column]._zod.def.type !== "default",
+  );
+  if (
+    header.some((column) => !columns.includes(column)) ||
+    required.some((column) => !header.includes(column))
+  ) {
     throw new Error(
       `Outdated score format in ${file}; regrade the saved report with the current eval harness before comparing.`,
     );
   }
   const parser = Readable.from([source]).pipe(csvParser({ strict: true }));
-  const scores: Score[] = [];
+  const scores: z.output<S>[] = [];
   for await (const row of parser) {
     const cells = z.record(z.string(), z.string()).parse(row);
-    const numeric = Object.fromEntries(
+    const values = Object.fromEntries(
       Object.entries(cells).map(([key, value]) => {
-        if (key === "grading_method_sha256") return [key, value || null];
-        if (
-          [
-            "fixture",
-            "agent",
-            "ground_truth_sha256",
-            "known_invalid_sha256",
-            "judge",
-            "review_path",
-            "outside_area_ground_truth_sha256",
-            "outside_area_known_invalid_sha256",
-          ].includes(key)
-        ) {
-          return [key, value];
-        }
-        if (key === "partial" || key === "cost_complete") {
-          return [key, z.enum(["true", "false"]).parse(value) === "true"];
-        }
-        if (
-          [
-            "cost_usd",
-            "time_limit_ms",
-            "precision",
-            "outside_area_precision",
-          ].includes(key) &&
-          value === ""
-        ) {
-          return [key, null];
-        }
-        if (!value.trim()) {
-          throw new Error(`Missing ${key} in ${file}`);
-        }
-        return [key, Number(value)];
+        const field = schema.shape[key];
+        if (value !== "") return [key, cellValue(field, value)];
+        if (z.safeParse(field, null).success) return [key, null];
+        if (field._zod.def.type === "optional") return [key, undefined];
+        if (z.safeParse(field, "").success) return [key, ""];
+        throw new Error(`Missing ${key} in ${file}`);
       }),
     );
-    const parsed = ScoreSchema.safeParse(numeric);
+    const parsed = schema.safeParse(values);
     if (!parsed.success) {
       throw new Error(
         `Invalid saved scores in ${file}; regrade the saved report with the current eval harness. ${parsed.error.message}`,

@@ -5,7 +5,7 @@ import {
 } from "@e2b/code-interpreter";
 import { setTimeout as delay } from "node:timers/promises";
 
-export const DOCKER_TEMPLATE_VERSION = "v1";
+export const DOCKER_TEMPLATE_VERSION = "v2";
 export const DOCKER_INSTALL = `set -eu
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates git curl iptables procps xz-utils

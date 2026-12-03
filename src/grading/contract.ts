@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   KnownBug,
   KnownInvalidFinding,
+  MatchingNotesSchema,
   SeveritySchema,
 } from "../evals/ground-truth";
 import { Finding } from "../evals/reports";
@@ -179,11 +180,11 @@ export function gradingPrompt(
   const data = {
     groundTruth: groundTruth.map((bug, index) => ({
       index,
-      ...JudgeGroundTruthSchema.parse(bug),
+      ...JudgeGroundTruthSchema.extend(MatchingNotesSchema.shape).parse(bug),
     })),
     knownInvalid: knownInvalid.map((claim, index) => ({
       index,
-      ...JudgeKnownInvalidSchema.parse(claim),
+      ...JudgeKnownInvalidSchema.extend(MatchingNotesSchema.shape).parse(claim),
     })),
     findings: findings.map((finding, index) => ({
       index,
@@ -204,6 +205,7 @@ export const GRADING_METHOD_SHA256 = createHash("sha256")
       retryInstruction: GRADING_RETRY_INSTRUCTION,
       outputSchema: GRADING_OUTPUT_SCHEMA,
       threadOptions: GRADING_THREAD_OPTIONS,
+      // Matching notes are label content, covered by the label hashes, so labels without them grade as before.
       inputSchemas: [
         JudgeFindingSchema,
         JudgeGroundTruthSchema,

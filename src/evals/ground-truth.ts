@@ -18,15 +18,28 @@ export const ReproCasesSchema = z
       ? (steps as string[][])
       : [steps as string[]],
   );
+/** Optional reviewer notes that tell a bug apart from similar ones. The judge reads them with the label. */
+export const MatchingNotesSchema = z.object({
+  prerequisites: z.array(z.string()).optional(),
+  match: z.string().optional(),
+  exclusions: z.array(z.string()).nullable().optional(),
+  interactions: z
+    .union([z.string(), z.array(z.string())])
+    .nullable()
+    .optional(),
+  matchingGuidance: z.record(z.string(), z.unknown()).optional(),
+});
 export const KnownBugSchema = FindingSchema.extend({
   reproSteps: ReproCasesSchema,
   severity: SeveritySchema,
+  ...MatchingNotesSchema.shape,
 }).strict();
 export type KnownBug = z.infer<typeof KnownBugSchema>;
 
 export const KnownInvalidFindingSchema = FindingSchema.extend({
   reproSteps: ReproCasesSchema,
   reason: z.string().min(1),
+  ...MatchingNotesSchema.shape,
 }).strict();
 export type KnownInvalidFinding = z.infer<typeof KnownInvalidFindingSchema>;
 
@@ -80,6 +93,6 @@ export async function loadKnownInvalid(labels: LabelSource) {
   return { bugs, hash: createHash("sha256").update(contents).digest("hex") };
 }
 
-export function readGroundTruth(fixture: Fixture) {
+export function readGroundTruth(fixture: Pick<Fixture, "labels">) {
   return loadGroundTruth(fixture.labels);
 }

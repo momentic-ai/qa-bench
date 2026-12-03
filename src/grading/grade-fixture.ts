@@ -16,7 +16,6 @@ import {
   loadKnownInvalid,
   readGroundTruth,
 } from "../evals/ground-truth";
-import { verifyCaseMetadata } from "../evals/report-files";
 import { DurationSchema, Finding } from "../evals/reports";
 import {
   Agent,
@@ -78,8 +77,11 @@ export const RUNNERS: Record<Agent, AgentReportReader> = {
   },
 };
 
+/** What grading reads from a fixture. */
+export type GradedFixture = Pick<Fixture, "name" | "labels" | "fullAppLabels">;
+
 export async function gradeFixture(
-  fixture: Fixture,
+  fixture: GradedFixture,
   agent: string,
   codex: Codex,
   options: {
@@ -110,7 +112,6 @@ export async function gradeFixture(
   if (options.runId) directory = path.join(directory, options.runId);
   // A failed regrade must not leave an older score looking current.
   await rm(path.join(directory, "scores.csv"), { force: true });
-  await verifyCaseMetadata(directory, fixture);
   const { text: groundTruthFile, bugs: groundTruth } =
     await readGroundTruth(fixture);
   const knownInvalid = await loadKnownInvalid(fixture.labels);
@@ -297,7 +298,7 @@ export async function gradeFixture(
   return score;
 }
 export async function judge(
-  fixture: Fixture,
+  fixture: GradedFixture,
   groundTruth: KnownBug[],
   knownInvalid: KnownInvalidFinding[],
   bugs: Finding[],

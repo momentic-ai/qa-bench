@@ -33,6 +33,7 @@ export async function runAgent({
   signal,
   finalizationMs = FINALIZATION_MS,
   startupTimeoutMs = 900_000,
+  graceMs = 0,
 }: {
   agent: EvalAgent;
   message: string;
@@ -40,6 +41,8 @@ export async function runAgent({
   signal: AbortSignal;
   finalizationMs?: number;
   startupTimeoutMs?: number;
+  /** Extra time after the deadline the agent was told before the harness stops it. */
+  graceMs?: number;
 }): Promise<AgentRun> {
   const startupStartedAt = Date.now();
   let startedAt: number | undefined;
@@ -76,14 +79,14 @@ export async function runAgent({
         startupFinishedAt = startedAt;
         clearTimeout(startupTimeout);
         runSignal.removeEventListener("abort", aborted);
-        timeout = setTimeout(() => budget.abort(), timeLimitMs);
+        timeout = setTimeout(() => budget.abort(), timeLimitMs + graceMs);
         resolve(startedAt + timeLimitMs);
       }
       return startedAt + timeLimitMs;
     };
   });
   const deadline = ready.then(async (deadlineMs) => {
-    await delay(Math.max(0, deadlineMs - Date.now()), undefined, {
+    await delay(Math.max(0, deadlineMs + graceMs - Date.now()), undefined, {
       signal: runSignal,
     });
     budget.abort();
