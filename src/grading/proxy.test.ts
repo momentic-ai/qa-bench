@@ -8,6 +8,106 @@ import { selectComparisonFixtures } from "../evals/fixture-selection";
 import { judge } from "./grade-fixture";
 import { createGradingProxy } from "./proxy";
 
+test("QA bench retains valid grades and retries only unresolved finding IDs", async () => {
+  const [fixture] = await selectComparisonFixtures("gitea/areas/labels");
+  const codex = new Codex({ codexPathOverride: process.execPath });
+  const findings = Array.from({ length: 18 }, (_, index) => ({
+    name: `Lost edit ${index}`,
+    summary: "Saving discards edits.",
+    expected: "Save persists edits.",
+    actual: "Edits disappear.",
+    reproSteps: ["Edit a label and save."],
+  }));
+  const inputSchema = z.object({
+    findings: z.array(z.object({ index: z.number(), name: z.string() })),
+  });
+  let calls = 0;
+  const assessment = await judge(
+    fixture,
+    [{ ...findings[0], reproSteps: [findings[0].reproSteps], severity: 3 }],
+    [],
+    findings,
+    codex,
+    undefined,
+    async (prompt) => {
+      const input = prompt
+        .split("\n\n")
+        .find((part) => part.startsWith('{"groundTruth":'));
+      assert(input);
+      const data = inputSchema.parse(JSON.parse(input));
+      calls++;
+      assert.deepEqual(
+        data.findings.map((finding) => finding.index),
+        calls === 1 ? Array.from({ length: 18 }, (_, index) => index) : [5, 11],
+      );
+      // Omit one grade and return an invalid repro case for another.
+      const returned =
+        calls === 1
+          ? data.findings.filter((finding) => finding.index !== 11).reverse()
+          : data.findings;
+      return JSON.stringify({
+        findings: returned.map((finding) => ({
+          findingIndex: finding.index,
+          set: "groundTruth",
+          index: 0,
+          reproStepsIndex: calls === 1 && finding.index === 5 ? 99 : 0,
+          reason: finding.name,
+          clarity: finding.name === "Lost edit 17" ? 5 : 1,
+          severity: 3,
+          severityReason: "The edit is lost.",
+        })),
+      });
+    },
+  );
+  assert.deepEqual(assessment.matches, [
+    {
+      findingIndex: 17,
+      groundTruthIndex: 0,
+      reproStepsIndex: 0,
+      reason: "Lost edit 17",
+    },
+  ]);
+  assert.deepEqual(
+    assessment.duplicates,
+    findings.slice(0, 17).map((finding, findingIndex) => ({
+      findingIndex,
+      canonicalFindingIndex: 17,
+      reason: finding.name,
+    })),
+  );
+  assert.equal(assessment.severities.length, 18);
+  assert.equal(calls, 2);
+});
+
+test("QA bench stops when a single finding cannot be graded", async () => {
+  const [fixture] = await selectComparisonFixtures("gitea/areas/labels");
+  let calls = 0;
+  await assert.rejects(
+    judge(
+      fixture,
+      [],
+      [],
+      [
+        {
+          name: "Lost edit",
+          summary: "Edits disappear.",
+          expected: "Edits persist.",
+          actual: "Edits disappear.",
+          reproSteps: ["Save."],
+        },
+      ],
+      new Codex({ codexPathOverride: process.execPath }),
+      undefined,
+      async () => {
+        calls++;
+        return '{"findings":[]}';
+      },
+    ),
+    /Judge made no progress twice.*Unresolved findingIndex values: 0/,
+  );
+  assert.equal(calls, 2);
+});
+
 test("QA bench grades through the authenticated proxy and does not fall back after a 401", async () => {
   const previousUrl = process.env.GRADING_BASE_URL;
   const previousKey = process.env.GRADING_API_KEY;
@@ -24,6 +124,7 @@ test("QA bench grades through the authenticated proxy and does not fall back aft
   const output = {
     findings: [
       {
+        findingIndex: 0,
         set: "unverified",
         index: null,
         reproStepsIndex: null,
@@ -218,6 +319,7 @@ test("QA bench recovers a match after the judge selects a missing repro case", a
         JSON.stringify({
           findings: [
             {
+              findingIndex: 0,
               set: "groundTruth",
               index: 0,
               reproStepsIndex: prompt.includes(

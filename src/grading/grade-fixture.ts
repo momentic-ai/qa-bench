@@ -316,9 +316,25 @@ export async function judge(
       severities: [],
     };
   }
-  const prompt = gradingPrompt(fixture.name, groundTruth, knownInvalid, bugs);
-  let requestPrompt = prompt;
-  for (let attempt = 1; ; attempt++) {
+  type Grade = z.infer<typeof JudgeOutputSchema>["findings"][number];
+  const grades = new Map<number, Grade>();
+  let stalledAttempts = 0;
+  let feedback = "";
+  while (grades.size < bugs.length) {
+    signal?.throwIfAborted();
+    const remaining = bugs.flatMap((_, index) =>
+      grades.has(index) ? [] : [index],
+    );
+    const prompt = gradingPrompt(
+      fixture.name,
+      groundTruth,
+      knownInvalid,
+      remaining.map((index) => bugs[index]),
+      remaining,
+    );
+    const requestPrompt = feedback
+      ? `${prompt}\n\n${GRADING_RETRY_INSTRUCTION}\n${feedback}`
+      : prompt;
     let finalResponse: string;
     if (runPrompt) {
       finalResponse = await runPrompt(requestPrompt, signal);
@@ -333,22 +349,84 @@ export async function judge(
       });
       finalResponse = result.finalResponse;
     }
+    signal?.throwIfAborted();
+    const previousCount = grades.size;
+    const errors: string[] = [];
     try {
-      return dedupeAssessment(
-        toAssessment(
-          JudgeOutputSchema.parse(JSON.parse(finalResponse)),
-          bugs.length,
-          groundTruth,
-          knownInvalid,
-        ),
-      );
+      const output = z
+        .object({ findings: z.array(z.unknown()) })
+        .strict()
+        .parse(JSON.parse(finalResponse));
+      const idSchema = z.object({
+        findingIndex: z.number().int().nonnegative(),
+      });
+      const counts = new Map<number, number>();
+      for (const item of output.findings) {
+        const id = idSchema.safeParse(item);
+        if (id.success)
+          counts.set(
+            id.data.findingIndex,
+            (counts.get(id.data.findingIndex) ?? 0) + 1,
+          );
+      }
+      for (const item of output.findings) {
+        const parsed = JudgeOutputSchema.shape.findings.element.safeParse(item);
+        if (!parsed.success) {
+          errors.push(parsed.error.message);
+          continue;
+        }
+        const grade = parsed.data;
+        if (
+          !remaining.includes(grade.findingIndex) ||
+          counts.get(grade.findingIndex) !== 1
+        ) {
+          errors.push(
+            `Unexpected or repeated findingIndex ${grade.findingIndex}. Return each requested findingIndex exactly once.`,
+          );
+          continue;
+        }
+        try {
+          // Validate references independently so one bad grade cannot discard its valid peers.
+          toAssessment(
+            { findings: [{ ...grade, findingIndex: 0 }] },
+            1,
+            groundTruth,
+            knownInvalid,
+          );
+          grades.set(grade.findingIndex, grade);
+        } catch (err) {
+          if (!(err instanceof JudgeAssessmentError)) throw err;
+          errors.push(`Finding index ${grade.findingIndex}: ${err.message}`);
+        }
+      }
     } catch (err) {
-      if (attempt >= 2) throw err;
-      const feedback =
-        err instanceof JudgeAssessmentError
-          ? err.message
-          : "Return valid JSON that matches the output schema.";
-      requestPrompt = `${prompt}\n\n${GRADING_RETRY_INSTRUCTION}\n${feedback}`;
+      signal?.throwIfAborted();
+      if (!(err instanceof SyntaxError || err instanceof z.ZodError)) throw err;
+      errors.push("Return valid JSON that matches the output schema.");
+    }
+    if (grades.size === bugs.length) break;
+    const unresolved = remaining.filter((index) => !grades.has(index));
+    feedback = [
+      `Unresolved findingIndex values: ${unresolved.join(", ")}.`,
+      ...errors,
+    ].join("\n");
+    stalledAttempts = grades.size === previousCount ? stalledAttempts + 1 : 0;
+    if (stalledAttempts >= 2) {
+      throw new JudgeAssessmentError(
+        `Judge made no progress twice. ${feedback}`,
+      );
     }
   }
+  return dedupeAssessment(
+    toAssessment(
+      {
+        findings: [...grades.values()].sort(
+          (a, b) => a.findingIndex - b.findingIndex,
+        ),
+      },
+      bugs.length,
+      groundTruth,
+      knownInvalid,
+    ),
+  );
 }

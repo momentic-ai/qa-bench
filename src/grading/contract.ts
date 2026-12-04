@@ -24,10 +24,13 @@ export const GRADING_JUDGE =
 const INDEX = z.number().int().nonnegative();
 export const JudgeOutputSchema = z
   .object({
-    // One entry per finding, in the same order as the findings input.
+    // Explicit finding IDs let the caller recover incomplete or reordered responses.
     findings: z.array(
       z
         .object({
+          findingIndex: INDEX.describe(
+            "The finding's input index field, preserved across retries.",
+          ),
           set: z.enum(["groundTruth", "knownInvalid", "unverified"]),
           index: INDEX.nullable().describe(
             "Zero-based index of the matched entry in set, or null when unverified.",
@@ -55,7 +58,7 @@ export const GRADING_OUTPUT_SCHEMA = z.toJSONSchema(JudgeOutputSchema, {
   target: "openai-3.0",
 });
 export const GRADING_RETRY_INSTRUCTION =
-  "The previous response failed validation. Correct the error below and return the complete findings array in the original order.";
+  "The previous response left findings unresolved. Grade only the findings in this request and return their original findingIndex values. Correct the errors below.";
 
 export class JudgeAssessmentError extends Error {}
 
@@ -78,6 +81,11 @@ export function toAssessment(
     severities: [],
   };
   for (const [findingIndex, item] of output.findings.entries()) {
+    if (item.findingIndex !== findingIndex) {
+      throw new JudgeAssessmentError(
+        `Expected findingIndex ${findingIndex}, received ${item.findingIndex}.`,
+      );
+    }
     const { index, reproStepsIndex, reason } = item;
     const entries = {
       groundTruth,
@@ -161,7 +169,7 @@ Matching:
 3. Each finding matches at most one groundTruth bug or knownInvalid entry. Several findings can match the same one.
 4. Every other finding is unverified.
 
-Return exactly one entry per finding, in the same order as findings, with a short reason. Rate how clearly each finding shows its failure; when several findings repeat one match, the clearest is kept.
+Return exactly one entry per finding with a short reason. Set findingIndex to that finding's input index; preserve these indices even when they are not consecutive. Rate how clearly each finding shows its failure; when several findings repeat one match, the clearest is kept.
 
 Estimate a severity for every finding from its described impact:
 - 1: UI, accessibility, copy, typo, presentation, or minor usability defect without described functional misbehavior.
@@ -176,6 +184,7 @@ export function gradingPrompt(
   groundTruth: KnownBug[],
   knownInvalid: KnownInvalidFinding[],
   findings: Finding[],
+  findingIndices: number[] = findings.map((_, index) => index),
 ) {
   const data = {
     groundTruth: groundTruth.map((bug, index) => ({
@@ -187,7 +196,7 @@ export function gradingPrompt(
       ...JudgeKnownInvalidSchema.extend(MatchingNotesSchema.shape).parse(claim),
     })),
     findings: findings.map((finding, index) => ({
-      index,
+      index: findingIndices[index],
       ...JudgeFindingSchema.parse(finding),
     })),
   };
