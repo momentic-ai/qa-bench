@@ -173,7 +173,13 @@ async function runFixture({
           : "Playwright MCP";
     const run = await runAgent({
       agent,
-      message: bugbashBrief(url, timeLimitMs, fixture, browserTool),
+      // Mo paces itself by its effort level, so its brief has no time limit.
+      message: bugbashBrief(
+        url,
+        agent.shouldSendBudgetReminder === false ? undefined : timeLimitMs,
+        fixture,
+        browserTool,
+      ),
       timeLimitMs: stopAfterMs,
       signal: resources.signal,
     });

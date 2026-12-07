@@ -35,6 +35,8 @@ export type AgentExecution = {
 export interface EvalAgent {
   /** Opt in to preparation outside the budget; call onReady before dispatch. */
   readonly preparesEnvironment?: true;
+  /** Defaults to true. Mo sets false: it paces itself by its effort level. */
+  readonly shouldSendBudgetReminder?: boolean;
   /** Call onReady immediately before task dispatch; it starts the budget and returns its deadline. */
   start(
     message: string,

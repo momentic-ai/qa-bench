@@ -110,7 +110,11 @@ export async function runAgent({
     return deadline;
   });
   const finalization = (async () => {
-    if (timeLimitMs <= finalizationMs) return;
+    if (
+      agent.shouldSendBudgetReminder === false ||
+      timeLimitMs <= finalizationMs
+    )
+      return;
     const deadlineMs = await ready;
     await delay(
       Math.max(0, deadlineMs - finalizationMs - Date.now()),

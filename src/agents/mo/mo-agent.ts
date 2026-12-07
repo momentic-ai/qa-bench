@@ -18,6 +18,7 @@ const SessionSchema = z.object({ sessionId: z.string().min(1) });
 
 export class MoAgent implements EvalAgent {
   readonly preparesEnvironment = true;
+  readonly shouldSendBudgetReminder = false;
   private sessionId: string | undefined;
   private completed = false;
   private finalizationMessage: string | undefined;
