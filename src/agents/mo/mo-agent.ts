@@ -34,14 +34,8 @@ export class MoAgent implements EvalAgent {
     onReady?: () => number,
   ) {
     onReady?.();
-    // Mo sees no org knowledge base, MCP servers or repositories, matching the other agents' fixture-only limits.
     // Evals score findings only, so Mo skips the flow observer's test-case recording and its cost.
-    const startArgs = [
-      "start",
-      message,
-      "--ignore-org-context",
-      "--no-test-cases",
-    ];
+    const startArgs = ["start", message, "--no-test-cases"];
     if (this.context.effort) startArgs.push("--effort", this.context.effort);
     if (this.context.maxConcurrentSubAgents !== undefined) {
       startArgs.push(
