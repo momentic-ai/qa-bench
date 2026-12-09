@@ -13,7 +13,7 @@ export function bugbashBrief(
 ) {
   const sections = [
     `Find bugs in this app: ${url.href}`,
-    `${fixtureAuthentication(fixture)}\nDo not change account credentials.`,
+    `${fixtureAuthentication(fixture)}\nDo not change credentials for the accounts supplied in this brief.`,
   ];
   const area = fixture.productArea;
   if (area) {
