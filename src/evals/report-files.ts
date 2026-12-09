@@ -237,13 +237,11 @@ export async function archivePreviousReports(
     try {
       await rmdir(previous);
     } catch (err) {
-      if (
-        !(
-          err instanceof Error &&
-          "code" in err &&
-          (err.code === "ENOTEMPTY" || err.code === "ENOENT")
-        )
-      )
+      if (!(
+        err instanceof Error &&
+        "code" in err &&
+        (err.code === "ENOTEMPTY" || err.code === "ENOENT")
+      ))
         throw err;
     }
     for (const archive of archives)
