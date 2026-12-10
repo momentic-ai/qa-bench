@@ -1,6 +1,6 @@
 import { runCommand } from "../../shared/command";
 
-const MO_CLI_VERSION = "0.34.0";
+const MO_CLI_VERSION = "0.43.0";
 
 export function runMoCommand(
   args: string[],

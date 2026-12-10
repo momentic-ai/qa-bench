@@ -94,10 +94,10 @@ headers, model, reasoning effort, and cancellation signal. Authentication and
 validation failures do not trigger fallback.
 
 Mo runs on Momentic's hosted service, so it needs a Momentic account and the
-[`qa` CLI](https://www.npmjs.com/package/qa). Runs require version 0.34.0:
+[`qa` CLI](https://www.npmjs.com/package/qa). Runs require version 0.43.0:
 
 ```bash
-npm install -g qa@0.34.0
+npm install -g qa@0.43.0
 ```
 
 Mo eval sessions start with `--no-test-cases`, so Mo's flow observer does not
