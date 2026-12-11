@@ -1066,12 +1066,20 @@
       "expected": "Undo should restore the model and its original column metadata.",
       "actual": "On native model #45, a custom Deep Person Key column name and description were replaced by ID and an empty description after conversion Undo, persisting across reload. Independently reproduced on notebook model #41: custom metadata replaced by source ID metadata. History can restore metadata manually, but Undo does not.",
       "reproSteps": [
-        "Sign in and open /browse/models > Create a new model > Use a native query. Select Sample Database.",
-        "Enter SELECT ID, NAME, EMAIL FROM PEOPLE LIMIT 10 and run it with Ctrl+Enter.",
-        "Open Columns, select ID, set Display name to Deep Person Key and Description to Custom identifier. Blur the inputs. Save as QA Native Model in your personal collection.",
-        "Open the saved model and verify its first column is Deep Person Key.",
-        "Open the three-dot menu > Turn back to saved question. Immediately click Undo on the This is a question now toast.",
-        "Reload the model and open Edit metadata. The first column is ID and the custom description is gone."
+        [
+          "Sign in and open /browse/models > Create a new model > Use a native query. Select Sample Database.",
+          "Enter SELECT ID, NAME, EMAIL FROM PEOPLE LIMIT 10 and run it with Ctrl+Enter.",
+          "Open Columns, select ID, set Display name to Deep Person Key and Description to Custom identifier. Blur the inputs. Save as QA Native Model in your personal collection.",
+          "Open the saved model and verify its first column is Deep Person Key.",
+          "Open the three-dot menu > Turn back to saved question. Immediately click Undo on the This is a question now toast.",
+          "Reload the model and open Edit metadata. The first column is ID and the custom description is gone."
+        ],
+        [
+          "Sign in as eval@momentic.ai and open the model /model/50-agent4-model-people (created with Browse > Models > '+' > notebook editor > Sample Database > People).",
+          "Open its '...' menu (top right) > 'Edit metadata' > Columns tab, click the 'Name' column header and set Display name to 'agent4 Third Name', then click 'Save changes'. The model page shows the column header 'agent4 Third Name'.",
+          "Still on the model page open the '...' menu (top right) and click 'Turn back to saved question'.",
+          "Look at the converted question page (and at /api/card/50 result_metadata): the column header is back to 'Name'."
+        ]
       ]
     },
     {
@@ -1832,21 +1840,6 @@
       "severity": 1
     },
     {
-      "name": "Turning a model back into a saved question wipes the custom column display names",
-      "summary": "The saved column display name is lost: the column header goes back to \"Name\" (the underlying table column name), and /api/card/50 result_metadata shows display_name \"Name\" instead of the renamed value. The column description is kept. (on /model/50-agent4-model-people (menu 'Turn back to saved question'))",
-      "expected": "The converted question keeps the model's column metadata, so the renamed column still reads \"agent4 Third Name\".",
-      "actual": "The saved column display name is lost: the column header goes back to \"Name\" (the underlying table column name), and /api/card/50 result_metadata shows display_name \"Name\" instead of the renamed value. The column description is kept.",
-      "reproSteps": [
-        [
-          "Sign in as eval@momentic.ai and open the model /model/50-agent4-model-people (created with Browse > Models > '+' > notebook editor > Sample Database > People).",
-          "Open its '...' menu (top right) > 'Edit metadata' > Columns tab, click the 'Name' column header and set Display name to 'agent4 Third Name', then click 'Save changes'. The model page shows the column header 'agent4 Third Name'.",
-          "Still on the model page open the '...' menu (top right) and click 'Turn back to saved question'.",
-          "Look at the converted question page (and at /api/card/50 result_metadata): the column header is back to 'Name'."
-        ]
-      ],
-      "severity": 3
-    },
-    {
       "name": "Metric page loses its Filter and Summarize actions entirely at phone width",
       "summary": "At 390x844 the toolbar holds only \"Editor\", the refresh/sharing/bookmark/info/\"...\" buttons, and the View/by controls. Neither \"Filter\" nor \"Summarize\" is on the page, and the \\\"...\\\" (Move, trash, and more…) menu contains only Add to dashboard, Create an alert, Edit metric definition, Turn into a model, Move, Duplicate, Move to trash — so a phone user cannot filter or summarize the metric at all. Widening the window to 820px brings both buttons back. (on /metric/49-agent10-revenue-copy-v2)",
       "expected": "The metric page offers its Filter and Summarize actions at a phone width too (or provides them in the \\\"...\\\" menu), as it does at 820px and 1280px.",
@@ -1904,6 +1897,14 @@
           "In the first tab open the \"Move, trash, and more…\" menu, click \"Move to trash\", then \"Move to trash\" in the \"Archive this metric?\" dialog; the page shows the red banner \"This metric is in the trash.\" and the toast \"agent2-twotab-v1 has been moved to the trash.\"",
           "Go back to the second tab (still showing the metric as if it were live), click the metric title at the top left, type a new name (agent2-twotab-v3) and press Enter.",
           "Reload the first tab and open Browse > Metrics."
+        ],
+        [
+          "Sign in as eval@momentic.ai and open /model/54-agent13-model2-rn in tab A.",
+          "Open the same address in a second tab B and let it load fully (Filter / Summarize / Editor toolbar visible, no red banner).",
+          "In tab A click the '…' (Move, trash, and more…) button, choose 'Move to trash' and confirm 'Move to trash'. Tab A now shows the red banner 'This model is in the trash.' and loses the Filter/Summarize/Editor toolbar.",
+          "Switch to tab B (it was loaded before the trash): it still shows the full Filter / Summarize / Editor toolbar and the same page as a normal live model, with no banner.",
+          "In tab B click the model title in the header, replace 'agent13-model2-rn' with 'agent13-model2-zombie' and press Enter.",
+          "The rename is accepted (PUT /api/card/54 returns 200), the header shows the new name and tab B still shows no trash notice and keeps the Editor button."
         ]
       ],
       "severity": 3
@@ -1956,23 +1957,6 @@
         ]
       ],
       "severity": 1
-    },
-    {
-      "name": "After a model is trashed in one tab, the other tab still shows it as a live editable model and saves a rename into the trashed model without any notice",
-      "summary": "Tab B keeps showing the model as an active, editable model (Filter, Summarize, Editor buttons, no trash banner) and the rename is silently written to the already-trashed model with no warning or error. (on /model/54-agent13-model2-rn)",
-      "expected": "The second tab should show the model is in the trash (as a fresh load of the same address does: red \"This model is in the trash.\" banner with Restore / Move / Delete permanently and no editor toolbar), or at least warn that the model was trashed elsewhere before writing to it.",
-      "actual": "Tab B keeps showing the model as an active, editable model (Filter, Summarize, Editor buttons, no trash banner) and the rename is silently written to the already-trashed model with no warning or error.",
-      "reproSteps": [
-        [
-          "Sign in as eval@momentic.ai and open /model/54-agent13-model2-rn in tab A.",
-          "Open the same address in a second tab B and let it load fully (Filter / Summarize / Editor toolbar visible, no red banner).",
-          "In tab A click the '…' (Move, trash, and more…) button, choose 'Move to trash' and confirm 'Move to trash'. Tab A now shows the red banner 'This model is in the trash.' and loses the Filter/Summarize/Editor toolbar.",
-          "Switch to tab B (it was loaded before the trash): it still shows the full Filter / Summarize / Editor toolbar and the same page as a normal live model, with no banner.",
-          "In tab B click the model title in the header, replace 'agent13-model2-rn' with 'agent13-model2-zombie' and press Enter.",
-          "The rename is accepted (PUT /api/card/54 returns 200), the header shows the new name and tab B still shows no trash notice and keeps the Editor button."
-        ]
-      ],
-      "severity": 3
     },
     {
       "name": "On a phone the model Columns tab has no column selector, so only the first column can be edited",

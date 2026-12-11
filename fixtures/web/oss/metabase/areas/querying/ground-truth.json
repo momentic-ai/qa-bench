@@ -272,12 +272,22 @@
       "expected": "The second expression should reference the computed Price that was selected, so Copy custom Price equals that column: 58.93 for Product ID 1 and 140.16 for ID 2. Alternatively the UI should prevent an ambiguous duplicate name.",
       "actual": "Copy custom Price instead equals the original source Price: ID 1 shows original 29.46, computed 58.93, copy 29.46; ID 2 shows original 70.08, computed 140.16, copy 70.08. View SQL shows PRICE * 2 AS Price_2 but bare PRICE AS Copy custom Price, confirming selection of the computed suggestion was lost.",
       "reproSteps": [
-        "Start signed in at /question/notebook, or choose New → Question. Select Sample Database → Products.",
-        "Add a Custom column with expression [Price] * 2 and name Price; click Done.",
-        "Click the + in the Custom column row to add a second custom column.",
-        "Focus the empty expression editor and press the literal [ key. In the suggestions, locate the two Price entries: the original source Price between Vendor and Rating, and the computed Price as the last entry after Created At. Explicitly click the last, computed Price entry.",
-        "Name the second column Copy custom Price and click Done, then Visualize.",
-        "Compare the original Price, computed Price, and Copy custom Price in the first rows. Optionally return to Editor → View SQL to inspect the compiled references."
+        [
+          "Start signed in at /question/notebook, or choose New → Question. Select Sample Database → Products.",
+          "Add a Custom column with expression [Price] * 2 and name Price; click Done.",
+          "Click the + in the Custom column row to add a second custom column.",
+          "Focus the empty expression editor and press the literal [ key. In the suggestions, locate the two Price entries: the original source Price between Vendor and Rating, and the computed Price as the last entry after Created At. Explicitly click the last, computed Price entry.",
+          "Name the second column Copy custom Price and click Done, then Visualize.",
+          "Compare the original Price, computed Price, and Copy custom Price in the first rows. Optionally return to Editor → View SQL to inspect the compiled references."
+        ],
+        [
+          "Sign in with eval@momentic.ai / momentic-eval-1 and open /question/notebook",
+          "In 'Search for tables and more…' choose Sample Database → Orders",
+          "Click the 'Custom column' (+) icon under the Data step, type the expression [Quantity] * 2 and give it the name Total, then click Done (no warning is shown, although Total is already a column of Orders)",
+          "Click the 'Filter' button of the Data step to open the column picker and read the Orders list: 'Total' appears once among the base columns",
+          "Scroll the same list to the bottom (after 'Combined ID, User ID'): a second entry, also labelled 'Total', is the custom column",
+          "Compare with a duplicate among custom columns: naming a second custom column 'agent4-net' is automatically changed to 'agent4-net (1)'"
+        ]
       ]
     },
     {
@@ -1302,9 +1312,19 @@
       "expected": "The equality filter retains the clicked first row.",
       "actual": "The derived question shows No results! and Showing 0 rows.",
       "reproSteps": [
-        "From Home choose New > SQL query with Sample Database. Create an own-named question using SELECT 1 AS row_key, CAST(1234567890.123456789 AS DECIMAL(30,9)) AS precise_number UNION ALL SELECT 2, CAST(-0.000000001 AS DECIMAL(30,9)); run and save it.",
-        "In the result table click the first PRECISE_NUMBER cell, displayed as 1,234,567,890.12.",
-        "Choose = in Filter by this value."
+        [
+          "From Home choose New > SQL query with Sample Database. Create an own-named question using SELECT 1 AS row_key, CAST(1234567890.123456789 AS DECIMAL(30,9)) AS precise_number UNION ALL SELECT 2, CAST(-0.000000001 AS DECIMAL(30,9)); run and save it.",
+          "In the result table click the first PRECISE_NUMBER cell, displayed as 1,234,567,890.12.",
+          "Choose = in Filter by this value."
+        ],
+        [
+          "Sign in and open /question/notebook",
+          "Pick Sample Database → Orders, Summarize: Sum of Total grouped by Created At: Month, click Visualize",
+          "Switch to the table view (data icon next to the chart icon at the bottom)",
+          "Click the Sum of Total value cell of the May 2025 row (1,265.72) — the drill-through menu opens",
+          "In 'Filter by this value' click '='",
+          "Repeat with the March 2026 row (14,115.66)"
+        ]
       ]
     },
     {
@@ -1868,11 +1888,19 @@
       "expected": "A Number variable's default value should be numeric, rejecting non-numeric input like abc before saving.",
       "actual": "The question saves with abc as the Number variable's default value, and reopening the saved question shows Price: abc with the query error For input string: \"abc\".",
       "reproSteps": [
-        "As the fixture user, open New > SQL query and choose Sample Database.",
-        "Enter `SELECT CAST({{price}} AS DECIMAL(10,2)) AS PRICE_INPUT, CAST({{price}} AS DECIMAL(10,2)) * 2 AS DOUBLE_PRICE`.",
-        "Set the Price variable type to Number. Set its Default filter widget value to `0`, press Enter, and run to see two zero values.",
-        "Replace the default value with `abc`, press Enter, and run.",
-        "Save with a unique name. Reopen the saved question without the `price` URL parameter and inspect the results."
+        [
+          "As the fixture user, open New > SQL query and choose Sample Database.",
+          "Enter `SELECT CAST({{price}} AS DECIMAL(10,2)) AS PRICE_INPUT, CAST({{price}} AS DECIMAL(10,2)) * 2 AS DOUBLE_PRICE`.",
+          "Set the Price variable type to Number. Set its Default filter widget value to `0`, press Enter, and run to see two zero values.",
+          "Replace the default value with `abc`, press Enter, and run.",
+          "Save with a unique name. Reopen the saved question without the `price` URL parameter and inspect the results."
+        ],
+        [
+          "Open /question, New > SQL query, database Sample Database.",
+          "Type in the editor: SELECT count(*) FROM PRODUCTS WHERE ID > {{n}}",
+          "In 'Variables and parameters' set Variable type to 'Number' (default is Text).",
+          "In the 'N' widget above the editor type abc and press Ctrl+Enter (or the Run button)."
+        ]
       ],
       "severity": 3
     },
@@ -1970,23 +1998,6 @@
       ]
     },
     {
-      "name": "Drill-through \"Filter by this value\" (=) on a summarized value returns \"No results!\"",
-      "summary": "A filter pill \"Sum of Total is equal to 1265.7162964063327\" is added and the result becomes \"No results!\" (Showing 0 rows). The row that was clicked disappears. The same happens for March 2026: filter \"Sum of Total is equal to 14115.657943115426\" → No results, 0 rows. Only some values work (April 2025, \"equal to 52.75594257942132\", returns its 1 row), so the filter matches on the raw float instead of the value shown/returned by the aggregate. (on /question (notebook question, result table))",
-      "expected": "The query is filtered to rows where Sum of Total equals the clicked value, so the clicked row (May 2025 = 1,265.72) is still shown — 1 row, as happens for the April 2025 row (52.76).",
-      "actual": "A filter pill \"Sum of Total is equal to 1265.7162964063327\" is added and the result becomes \"No results!\" (Showing 0 rows). The row that was clicked disappears. The same happens for March 2026: filter \"Sum of Total is equal to 14115.657943115426\" → No results, 0 rows. Only some values work (April 2025, \"equal to 52.75594257942132\", returns its 1 row), so the filter matches on the raw float instead of the value shown/returned by the aggregate.",
-      "reproSteps": [
-        [
-          "Sign in and open /question/notebook",
-          "Pick Sample Database → Orders, Summarize: Sum of Total grouped by Created At: Month, click Visualize",
-          "Switch to the table view (data icon next to the chart icon at the bottom)",
-          "Click the Sum of Total value cell of the May 2025 row (1,265.72) — the drill-through menu opens",
-          "In 'Filter by this value' click '='",
-          "Repeat with the March 2026 row (14,115.66)"
-        ]
-      ],
-      "severity": 3
-    },
-    {
       "name": "Second statement in a native SQL query is silently ignored with no message",
       "summary": "The result shows only the value of the first statement (a scalar \"1\", status 'Showing 1 row') and nothing indicates that the second statement was not run. No error, no warning, no note: a person who pastes a two-statement script is given the first result as if it were the whole answer. (on /question (native SQL editor))",
       "expected": "Either the second statement is executed (two result sets) or the app tells the person that only the first statement was run / that multiple statements are not supported.",
@@ -2013,23 +2024,6 @@
         ]
       ],
       "severity": 5
-    },
-    {
-      "name": "A custom column may be named exactly like an existing table column, so the results table and the column pickers show two identical \"Total\" columns",
-      "summary": "The name 'Total' is accepted silently and the column picker (and the results table) list two columns with the identical label 'Total' — the Orders.Total column and the computed [Quantity] * 2 — with nothing in the label, the icon, or a warning to say which is which. Picking one for a filter, sort or summarize can silently use the other column. (on /question/notebook)",
-      "expected": "A custom column that would collide with an existing column name should be refused or renamed (as happens between two custom columns, where 'agent4-net' becomes 'agent4-net (1)'), so that every column in the result and in the filter/sort/summarize pickers can be told apart.",
-      "actual": "The name 'Total' is accepted silently and the column picker (and the results table) list two columns with the identical label 'Total' — the Orders.Total column and the computed [Quantity] * 2 — with nothing in the label, the icon, or a warning to say which is which. Picking one for a filter, sort or summarize can silently use the other column.",
-      "reproSteps": [
-        [
-          "Sign in with eval@momentic.ai / momentic-eval-1 and open /question/notebook",
-          "In 'Search for tables and more…' choose Sample Database → Orders",
-          "Click the 'Custom column' (+) icon under the Data step, type the expression [Quantity] * 2 and give it the name Total, then click Done (no warning is shown, although Total is already a column of Orders)",
-          "Click the 'Filter' button of the Data step to open the column picker and read the Orders list: 'Total' appears once among the base columns",
-          "Scroll the same list to the bottom (after 'Combined ID, User ID'): a second entry, also labelled 'Total', is the custom column",
-          "Compare with a duplicate among custom columns: naming a second custom column 'agent4-net' is automatically changed to 'agent4-net (1)'"
-        ]
-      ],
-      "severity": 1
     },
     {
       "name": "Phone size: the visualization button in the results footer is an empty grey box with no label or icon",
@@ -2077,21 +2071,6 @@
         ]
       ],
       "severity": 3
-    },
-    {
-      "name": "Number variable accepts letters and the run fails with a raw \"For input string: abc\" error",
-      "summary": "The N widget accepts the letters (shows 'N: abc'), the query runs and the result pane shows 'An error occurred in your query' with the raw message: For input string: \"abc\". Nothing says the variable needs a number, and no message appears next to the widget. Seen 2 times out of 2 runs with the same value. (on /question (native SQL editor, Variables and parameters panel))",
-      "expected": "Either the number widget refuses non-numeric text as it is typed, or Run shows a clear message that the 'N' variable must be a number.",
-      "actual": "The N widget accepts the letters (shows 'N: abc'), the query runs and the result pane shows 'An error occurred in your query' with the raw message: For input string: \"abc\". Nothing says the variable needs a number, and no message appears next to the widget. Seen 2 times out of 2 runs with the same value.",
-      "reproSteps": [
-        [
-          "Open /question, New > SQL query, database Sample Database.",
-          "Type in the editor: SELECT count(*) FROM PRODUCTS WHERE ID > {{n}}",
-          "In 'Variables and parameters' set Variable type to 'Number' (default is Text).",
-          "In the 'N' widget above the editor type abc and press Ctrl+Enter (or the Run button)."
-        ]
-      ],
-      "severity": 5
     },
     {
       "name": "Browser Back after running a new SQL query lands on a raw \"Only SELECT statements are allowed\" error and loses the typed query",
