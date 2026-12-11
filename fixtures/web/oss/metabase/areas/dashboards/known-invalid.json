@@ -97,7 +97,7 @@
       "expected": "An empty Markdown destination should remain on the current document or be inert, rather than navigate to an unrelated Home page.",
       "actual": "A text card with [x]() renders an empty link; clicking goes to Home. Hash and query-only links also resolve to the site root. /collection/root works (control).",
       "reproSteps": [
-        "Use a fresh disposable dashboard with a Text card. This is Markdown text content, not the already-published empty 'Choose a link' card issue. Do not edit underlying questions.",
+        "Use a fresh disposable dashboard with a Text card.",
         "Create or open an owned disposable dashboard and enter editing mode.",
         "Add a Text card with Markdown [Empty destination](). Save the dashboard.",
         "Click the rendered Empty destination link. If content overflows the card, scroll within the card to it."
@@ -846,6 +846,127 @@
         "Click Update filter and reload."
       ],
       "reason": "Human review accepts sorting reversed start and end dates into chronological order as reasonable date-range behavior. No product contract requiring rejection or a warning has been established, so this behavior is not a bug."
+    },
+    {
+      "name": "Saving a stale dashboard editor silently deletes another user's newly saved text card",
+      "summary": "Saving a stale dashboard editor silently deletes another user's newly saved text card.",
+      "expected": "Saving concurrent edits should retain the other user's newly saved card, or clearly warn about/reject the stale conflicting save before replacing saved work.",
+      "actual": "Maya's card B was saved and visible in a fresh primary view before the stale save. The primary Save left only the original cards, deleting B, and a refresh kept the loss. No conflict warning or error appeared.",
+      "reproSteps": [
+        "As an admin, create a dashboard with one text card ('card A') and save it.",
+        "Click Edit and leave this editor open.",
+        "In a separate session, sign in as maya@example.test, open the same dashboard, click Edit, add a text card 'card B', and save. Refresh and confirm cards A and B persist.",
+        "In a fresh admin tab, open the dashboard and confirm card B is visible.",
+        "Return to the still-open admin editor without refreshing and click Save.",
+        "Inspect the saved dashboard, then refresh and inspect again."
+      ],
+      "reason": "Saving from an out-of-date form saves the whole form as it was shown, so it replaces newer changes made elsewhere. Last write wins."
+    },
+    {
+      "name": "With Date Range \"Previous 3 months\" the subscription cards say \"No results!\" while \"Most recent subscription\" lists 64 subscriptions created October 31, 2026",
+      "summary": "\\\"Number of subscriptions\\\" and \\\"Subscription seats over time\\\" both show the empty state \\\"No results!\\\", while the \\\"Most recent subscription\\\" card right next to them lists subscription ID 1487, Plan Basic, Created At October 31, 2026, 10:41 PM and says \\\"Item 1 of 64\\\" - i.e. 64 subscriptions exist inside the same three-month window the other two cards report as empty. (on /dashboard/1?tab=3-website-analysis)",
+      "expected": "All cards on the tab should show the same window: if the window (Previous 3 months, i.e. Aug-Nov 2026) contains 64 subscriptions, \\\"Number of subscriptions\\\" and \\\"Subscription seats over time\\\" should show them instead of \\\"No results!\\\", or the subscription card should be empty too.",
+      "actual": "\\\"Number of subscriptions\\\" and \\\"Subscription seats over time\\\" both show the empty state \\\"No results!\\\", while the \\\"Most recent subscription\\\" card right next to them lists subscription ID 1487, Plan Basic, Created At October 31, 2026, 10:41 PM and says \\\"Item 1 of 64\\\" - i.e. 64 subscriptions exist inside the same three-month window the other two cards report as empty.",
+      "reproSteps": [
+        [
+          "Open /dashboard/1 (E-commerce Insights) and click the \"Website Analysis\" tab.",
+          "Click the \"Date Range\" filter at the top left and choose \"Previous 3 months\".",
+          "Scroll down so the cards \"Number of subscriptions\", \"Subscription seats over time\" and \"Most recent subscription\" are in view.",
+          "Compare the empty state of the two subscription cards with the subscription record and the \"Item 1 of 64\" counter of the \"Most recent subscription\" card.",
+          "Scroll inside the \"Most recent subscription\" card to see the Created At value."
+        ]
+      ],
+      "reason": "the filter does not apply to this card because it wasn't configured to do so. this is an issue with the configuration of the dashboard not the functionality of the app. while the dashboard is seeded data so a metabase code change might be useful here, I still wouldn't call this a bug so much as non-optimal"
+    },
+    {
+      "name": "Website Analysis: \"Number of subscriptions\" is dated March-June 2022 while the same page's subscription data runs to October 2026",
+      "summary": "The \\\"Number of subscriptions\\\" line chart has only four points, labelled March 2022 (160), April 2022 (313), May 2022 (321) and June 2022 (257) - nothing after June 2022, although its own sum (1,051) matches the \\\"Subscribe\\\" step of the funnel next to it. On the same screen \\\"Subscription seats over time\\\" shows 2023: 4,412, 2024: 4,249, 2025: 4,680, 2026: 1,932 (total 15,273) with no 2022 bar at all, and \\\"Most recent subscription\\\" lists a subscription created October 31, 2026 (152 rows). So the chart that counts subscriptions is dated entirely in 2022 while the rest of the page's subscription data is dated 2023-2026. (on /dashboard/1?tab=3-website-analysis)",
+      "expected": "The subscriptions counted on this tab should be dated consistently: a chart that counts subscriptions up to the latest one in the table should reach the months near October 2026, like the seats-per-year and most-recent-subscription cards, instead of ending in June 2022.",
+      "actual": "The \\\"Number of subscriptions\\\" line chart has only four points, labelled March 2022 (160), April 2022 (313), May 2022 (321) and June 2022 (257) - nothing after June 2022, although its own sum (1,051) matches the \\\"Subscribe\\\" step of the funnel next to it. On the same screen \\\"Subscription seats over time\\\" shows 2023: 4,412, 2024: 4,249, 2025: 4,680, 2026: 1,932 (total 15,273) with no 2022 bar at all, and \\\"Most recent subscription\\\" lists a subscription created October 31, 2026 (152 rows). So the chart that counts subscriptions is dated entirely in 2022 while the rest of the page's subscription data is dated 2023-2026.",
+      "reproSteps": [
+        [
+          "Open /dashboard/1 (E-commerce Insights) and click the \"Website Analysis\" tab (no filter applied).",
+          "Look at the \"Number of subscriptions\" card: four points labelled March 2022, April 2022, May 2022, June 2022.",
+          "Compare with \"Subscription seats over time\" (bars 2023, 2024, 2025, 2026) and \"Most recent subscription\" (Created At October 31, 2026, Item 1 of 152) on the same screen."
+        ]
+      ],
+      "reason": "The data is old here but it is being displayed correctly based on the table. Another case of stale or non-optimal seed data"
+    },
+    {
+      "name": "Duplicate opens with a name over the 254-character limit it then refuses",
+      "summary": "The dialog opens already invalid: the prefilled name is 266 characters (\\\"<name> - Duplicate\\\" on top of the 254-character name), a red \\\"Must be 254 characters or less\\\" appears immediately, and the \\\"Duplicate\\\" button is disabled. The person cannot duplicate the dashboard without first shortening the generated name by hand. (on /dashboard/19/copy)",
+      "expected": "The Duplicate dialog opens with a valid, shorter default name (for example the name truncated so that \\\" - Duplicate\\\" still fits in 254 characters) and the Duplicate button enabled, as it is for dashboards with a shorter name.",
+      "actual": "The dialog opens already invalid: the prefilled name is 266 characters (\\\"<name> - Duplicate\\\" on top of the 254-character name), a red \\\"Must be 254 characters or less\\\" appears immediately, and the \\\"Duplicate\\\" button is disabled. The person cannot duplicate the dashboard without first shortening the generated name by hand.",
+      "reproSteps": [
+        "Sign in with eval@momentic.ai / momentic-eval-1.",
+        "Open the dashboard whose name is at the 254-character limit: /dashboard/19 (name starts \"agent12-0123456…\").",
+        "Click the \"…\" (Move, trash, and more…) button at the top right, then \"Duplicate\"."
+      ],
+      "reason": "Modal appends -duplicate as expected and error pop-up allows the user to trim the title intentionally rather than silently truncating user content."
+    },
+    {
+      "name": "With every value ticked, a multi-select dashboard filter offers no \"Update filter\" — only \"Set to default\"",
+      "summary": "As soon as all four values are ticked, 'Update filter' disappears and the only control left in the popup is 'Set to default' (which saves the selection as the dashboard's default rather than applying it as a view filter). The same happens with nothing ticked. So a user who wants to go from 'Widget' back to all categories has no apply action in the popup; they must use the small reset icon on the pill, which returns to the saved default, not to a chosen selection. (on /dashboard/1 (Overview tab, Product Category filter))",
+      "expected": "The pending selection can be applied, so the filter can be widened from one value to all values: the 'Update filter' button stays available for any non-empty selection, and the dashboard then shows every product category.",
+      "actual": "As soon as all four values are ticked, 'Update filter' disappears and the only control left in the popup is 'Set to default' (which saves the selection as the dashboard's default rather than applying it as a view filter). The same happens with nothing ticked. So a user who wants to go from 'Widget' back to all categories has no apply action in the popup; they must use the small reset icon on the pill, which returns to the saved default, not to a chosen selection.",
+      "reproSteps": [
+        "Open /dashboard/1 and click the 'Product Category' filter pill.",
+        "Tick 'Widget' and 'Doohickey' and 'Gadget' but leave 'Gizmo' unticked: the footer shows the blue 'Update filter' button.",
+        "Tick 'Gizmo' as well (or tick 'Select all') so that all four values are ticked.",
+        "Look at the popup footer."
+      ],
+      "reason": "The current default of the product category selection on the video is all 4 values so it switches and shows all 4 values when clicking the set to default button. The Update filter button only shows up when the selection differs from the saved default. When the default is set to one value, ticking all four displays Update filter instead."
+    },
+    {
+      "name": "Product breakdown shows all categories after filtering to Doohickey",
+      "summary": "Portfolio Performance says it is filtered to Doohickey and neighboring charts update, but Product breakdown still displays all four categories and the original total of 2,852.",
+      "expected": "The Product breakdown card in the section labeled as filtered for Doohickey shows only Doohickey data, or the section makes clear that this card is not filtered.",
+      "actual": "After updating the Product Category filter to Doohickey, the section text updates to “filtered now for Doohickey” and neighboring charts update, but Product breakdown still displays Doohickey (23.88%), Gadget (26.54%), Gizmo (15.85%), Widget (33.73%), and 2,852 Total.",
+      "reproSteps": [
+        "Open the seeded E-commerce Insights dashboard and click Portfolio Performance.",
+        "Open Product Category, deselect all, and select only Doohickey.",
+        "Click Update filter and compare Product breakdown with Total order amount vs. discount given."
+      ],
+      "reason": "Upon inspecting with \"Edit Dashboard\", the Product breakdown card is unlinked from the Product Category filter meaning the Dashboard is working as intended."
+    },
+    {
+      "name": "Clicking a chart legend item on a dashboard card navigates away to the question instead of hiding the series",
+      "summary": "The dashboard is left entirely: the browser goes to /question#<base64> and the question builder opens with the breadcrumb \\\"Started from Revenue and orders over time\\\". The series is never hidden. Happens with both legend labels (\\\"Revenue\\\" and \\\"Orders\\\"), 2 of 2 tries. (on /dashboard/1)",
+      "expected": "Clicking a legend item toggles that series on the chart (hide/show) and keeps the person on the dashboard, as the neighbouring small \\\"Hide series\\\" dot does.",
+      "actual": "The dashboard is left entirely: the browser goes to /question#<base64> and the question builder opens with the breadcrumb \\\"Started from Revenue and orders over time\\\". The series is never hidden. Happens with both legend labels (\\\"Revenue\\\" and \\\"Orders\\\"), 2 of 2 tries.",
+      "reproSteps": [
+        "Sign in as eval@momentic.ai and open /dashboard/1 (E-commerce Insights, Overview tab).",
+        "In the card \"Revenue and orders over time\" move the mouse to the legend row under the title; the legend items \"Revenue\" and \"Orders\" react on hover (the other series dims), so they are interactive series controls.",
+        "Click the legend label \"Revenue\" (or \"Orders\")."
+      ],
+      "reason": "Clicking legend's text label intentionally opens series as exploratory question, while toggling series visibility on the dashboard is handled by the adjacent dot/eye icon."
+    },
+    {
+      "name": "A markdown link typed at the end of a Text card is missing in view mode although edit mode shows it",
+      "summary": "In view mode the card shows only the bold line and the two bullets; the last block (the link \"agent10 link\") is not visible at all, although about 35 px of empty space remains below \"second item\" inside the card. Going into edit mode again, the same card shows \"agent10 link\" at its bottom edge (partly cut), and the page's markup does contain the link with href https://www.metabase.com/learn. After a reload the link is still missing in view mode, so what the editor shows is not what a viewer of the dashboard gets. (on /dashboard/4-agent10-trash-test?tab=7-tab-1)",
+      "expected": "The saved text card renders its markdown exactly as entered and as the editing view shows it: the bold line, the two bullets and the link \"agent10 link\" pointing at https://www.metabase.com/learn.",
+      "actual": "In view mode the card shows only the bold line and the two bullets; the last block (the link \"agent10 link\") is not visible at all, although about 35 px of empty space remains below \"second item\" inside the card. Going into edit mode again, the same card shows \"agent10 link\" at its bottom edge (partly cut), and the page's markup does contain the link with href https://www.metabase.com/learn. After a reload the link is still missing in view mode, so what the editor shows is not what a viewer of the dashboard gets.",
+      "reproSteps": [
+        "Open /dashboard/4-agent10-trash-test?tab=7-tab-1 (dashboard \"agent10-trash-test\" in Harbor Admin's Personal Collection, tab \"Tab 1\").",
+        "Click \"Edit dashboard\".",
+        "Click the \"Add a heading or text box\" (T) button in the dashboard toolbar and choose \"Text\".",
+        "In the new card's editor type: **agent10 bold** and a list: / - first item / - second item / (blank line) / [agent10 link](https://www.metabase.com/learn)",
+        "Click an empty spot of the dashboard grid, then click \"Save\".",
+        "Look at the saved text card, then reload the page and look again."
+      ],
+      "reason": "The default-height dashboard text card intentionally uses a scrollable container when Markdown content exceeds its initial grid height so surrounding cards aren't displaced. Scrolling inside the card or resizing it displays the link."
+    },
+    {
+      "name": "New dashboard with a spaces-only name shows a raw validation string and renames the button to \"Failed\"",
+      "summary": "The save is refused with a raw schema message under the field — \\\"Value must be a non-blank string.\\\" — and the primary button's label changes from \\\"Create\\\" to \\\"Failed\\\" and stays that way. Nothing tells the person in plain words that the name may not be blank or only spaces, and the button now reads like a status rather than an action. The POST /api/dashboard returns 400 and two console errors are logged. (on /collection/root (New → Dashboard dialog))",
+      "expected": "The Create button stays disabled for a blank/whitespace-only name, or the dialog refuses it with a plain message such as \\\"Name can't be blank\\\", and the button keeps its label so the person can correct the name and try again.",
+      "actual": "The save is refused with a raw schema message under the field — \\\"Value must be a non-blank string.\\\" — and the primary button's label changes from \\\"Create\\\" to \\\"Failed\\\" and stays that way. Nothing tells the person in plain words that the name may not be blank or only spaces, and the button now reads like a status rather than an action. The POST /api/dashboard returns 400 and two console errors are logged.",
+      "reproSteps": [
+        "Sign in with eval@momentic.ai / momentic-eval-1.",
+        "On /collection/root click \"New\" in the top bar, then \"Dashboard\" in the menu.",
+        "Type three spaces into the Name field of the \"New dashboard\" dialog and click \"Create\"."
+      ],
+      "reason": "Reproduced and judged to work as intended."
     }
   ]
 }

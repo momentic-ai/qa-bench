@@ -110,6 +110,49 @@
         "Open the release page and the asset link."
       ],
       "reason": "Unsupported feature: Gitea 1.24.7 has no external (link) release assets; external_url is a Forgejo API field. Gitea's API docs list only a multipart 'attachment' or an octet-stream body, and the New/Edit Release UI offers only file uploads. routers/api/v1/repo/release_attachment.go treats a non-multipart body as the file content, so the empty body that was sent was stored as received."
+    },
+    {
+      "name": "New Release page opens pre-filled with an existing release's title and notes for the same tag",
+      "summary": "The 'New Release' form is pre-filled with the existing release of that tag: Tag name 'v1.0.0', Release title 'agent6 Handbook v1.0.0 EDITED 🚀 \"quotes\" & more' and the whole notes body '## agent6 notes / First release of the **harbor handbook**. / - item one & two / ...'. The same happens after a page reload, so it is not stale typing. Submitting such a form is then refused with 'A release with this tag name already exists.' (on /eval/harbor-handbook/releases/new?tag=v1.0.0)",
+      "expected": "A page headed 'New Release' shows an empty Release title and an empty notes box (the hint next to the tag says only 'Existing tag.'); content belonging to the already existing release is not copied into a new release.",
+      "actual": "The 'New Release' form is pre-filled with the existing release of that tag: Tag name 'v1.0.0', Release title 'agent6 Handbook v1.0.0 EDITED 🚀 \"quotes\" & more' and the whole notes body '## agent6 notes / First release of the **harbor handbook**. / - item one & two / ...'. The same happens after a page reload, so it is not stale typing. Submitting such a form is then refused with 'A release with this tag name already exists.'",
+      "reproSteps": [
+        "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/releases (a release for tag v1.0.0 already exists, titled 'agent6 Handbook v1.0.0 EDITED 🚀 \"quotes\" & more').",
+        "Navigate to /eval/harbor-handbook/releases/new?tag=v1.0.0 (the URL the tags page 'New Release' link produces for a tag name).",
+        "Read the Tag name field, the Release title field and the notes box."
+      ],
+      "reason": "Reproduced and judged to work as intended."
+    },
+    {
+      "name": "Stale editor Save Draft reverts a published release to Draft",
+      "summary": "I published a draft release in one tab. Then I clicked Save Draft in an edit form for the same release that was already open in another tab and had no changes. The release went from Stable back to Draft, and its source downloads disappeared from the card. No warning was shown.",
+      "expected": "Once a release is published, an old editor should not quietly turn it back into a draft. It should either warn that the release is already published or keep it published.",
+      "actual": "After Save Draft, the Releases list showed \"Race test mo1\" with a Draft badge, and the Source Code (ZIP/TAR.GZ) links were gone. There was no conflict message.",
+      "reproSteps": [
+        [
+          "Signed in as alex (saved session), open /eval/harbor-handbook/releases/new.",
+          "Enter tag v-race-mo1, title 'Race test mo1' and notes 'notes', then click Save Draft. The list shows the release as a Draft.",
+          "Click the edit pencil for the release (/eval/harbor-handbook/releases/edit/v-race-mo1). Open the same edit URL in a second tab.",
+          "In the second tab, click Publish Release. The list shows the release as Stable with Source Code ZIP/TAR.GZ downloads.",
+          "Switch back to the first tab. Without refreshing or changing anything, click Save Draft.",
+          "The Releases list now shows 'Race test mo1' as Draft and the source downloads are gone."
+        ]
+      ],
+      "reason": "seems like WAI based on stale form rule"
+    },
+    {
+      "name": "Saving a stale release editor silently overwrites newer release notes",
+      "summary": "If a release's edit form was opened before someone else saved changes, saving it (even after changing only the title) restores the older notes and pre-release setting without any warning, discarding the newer edits.",
+      "expected": "Saving an out-of-date release edit form warns that the release changed, or keeps the newer notes it didn't touch.",
+      "actual": "After tab B saved new notes, saving tab A's stale form with only a title change left the release with the original notes; the newer notes were lost with no warning.",
+      "reproSteps": [
+        "Create a release with some notes.",
+        "Open its edit form in two tabs.",
+        "In the second tab, change the notes and click Update Release.",
+        "In the first tab, without reloading, change only the title and click Update Release.",
+        "Check the release's title and notes."
+      ],
+      "reason": "Saving from an out-of-date form saves the whole form as it was shown, so it replaces newer changes made elsewhere. Last write wins."
     }
   ]
 }

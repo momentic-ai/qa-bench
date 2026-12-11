@@ -149,6 +149,59 @@
         "Edit the rule, clear Required approvals completely, and save."
       ],
       "reason": "Reproduced and judged to work as intended."
+    },
+    {
+      "name": "Writer without push permission can select the greyed-out direct-commit option, then the commit is rejected",
+      "summary": "As maya, a Write collaborator who cannot push to the protected main branch of eval/mo-branch-policy-3197, the New File editor shows \"Commit directly to the main branch\" greyed out but still lets her select it. Commit Changes stays enabled, and submitting returns \"Cannot commit to protected branch \"main\".\"",
+      "expected": "If the user can't commit to main, the direct-commit option should be disabled so it can't be selected, leaving only \"Create a new branch\" available. That matches how the option is already styled.",
+      "actual": "The greyed-out direct radio button can still be selected, and Commit Changes stays enabled. Submitting reloads the form with the error banner 'Cannot commit to protected branch \"main\".'",
+      "reproSteps": [
+        "Use repository eval/mo-branch-policy-3197. main is protected with an allowlist for restricted push, and maya has Write access but is not on the allowlist.",
+        "Sign in as maya (saved session).",
+        "Open /eval/mo-branch-policy-3197/_new/main/, enter the file name maya-check.txt and the content 'hello from maya'.",
+        "Scroll to the commit panel. The 'Commit directly to the main branch' label is greyed out. Click its radio button anyway: it becomes selected.",
+        "Click Commit Changes. The page shows 'Cannot commit to protected branch \"main\".'"
+      ],
+      "reason": "commit is not rejected"
+    },
+    {
+      "name": "Fractional required approvals silently truncate on save",
+      "summary": "Entering 2.5 required approvals reports a successful branch protection update, but reopening the rule shows 2.",
+      "expected": "Reject fractional approval counts with validation rather than silently changing the entered policy.",
+      "actual": "The form accepts 2.5 and reports success; the saved Required approvals field contains 2.",
+      "reproSteps": [
+        "Sign in as eval and create an initialized disposable repository.",
+        "Open Settings > Branches and create a release/* protection rule.",
+        "Edit the rule and enter 2.5 in Required approvals.",
+        "Save Rule, observe the successful update, then reopen the rule."
+      ],
+      "reason": "I found another issue while testing this. When I enter 2.5, Gitea correctly displays a warning and prevents me from saving the rule. However, when I enter 2.0 (a decimal value ending in zero), the system allows me to save it successfully. After reopening the rule and clicking Edit, the Required approvals field shows 0 instead of 2.\n\nIt seems that decimal values ending in zero are not being handled correctly, even though the system accepts them."
+    },
+    {
+      "name": "Creating a new branch protection rule reports \"Branch protection for rule ... has been updated\"",
+      "summary": "The page shows \"Branch protection for rule \\\"agent5-branch\\\" has been updated.\" although I had just created the rule and never edited an existing one. (on /eval/agent5-vis-probe/settings/branches)",
+      "expected": "After creating a new protection rule the message tells the person the rule was created (e.g. \"has been added\"), not that an existing rule was updated.",
+      "actual": "The page shows \"Branch protection for rule \\\"agent5-branch\\\" has been updated.\" although I had just created the rule and never edited an existing one.",
+      "reproSteps": [
+        "Sign in as eval and open /eval/agent5-vis-probe/settings/branches (repo I created, agent5-vis-probe).",
+        "Click \"Add New Rule\" (the page had \"There are no protected branches.\").",
+        "Type agent5-branch into \"Protected Branch Name Pattern\" and click \"Save Rule\"."
+      ],
+      "reason": "Saving a new branch protection rule updates the repository's branch protection configuration, so \"Branch protection for rule ... has been updated.\" is accurate and intentional."
+    },
+    {
+      "name": "Settings of an archived repository can still be saved, although archiving promises the repo is entirely read-only",
+      "summary": "The settings form stays fully editable and the save is accepted: a green flash 'The repository settings have been updated.' appears, and after a reload the Description field holds the new value 'agent3 archived write test'. No read-only warning or disabled field is shown on the settings page of the archived repo. (on /eval/agent3-from-tpl-defaults/settings)",
+      "expected": "An archived repository should behave as the app says ('entirely read-only'): saving a setting should be refused with a message, as commits and issues are.",
+      "actual": "The settings form stays fully editable and the save is accepted: a green flash 'The repository settings have been updated.' appears, and after a reload the Description field holds the new value 'agent3 archived write test'. No read-only warning or disabled field is shown on the settings page of the archived repo.",
+      "reproSteps": [
+        "Sign in as eval / momentic-eval-1.",
+        "Archive a disposable repository: /eval/agent3-from-tpl-defaults/settings > Danger Zone > 'Archive Repo' > 'Yes' (the page answers 'The repo was successfully archived.' and the header gets the 'Archived' badge).",
+        "Go back to /eval/agent3-from-tpl-defaults/settings (Settings > Repository).",
+        "Type a new value into the Description field (e.g. 'agent3 archived write test') and click 'Update Settings'.",
+        "Reload the settings page and read the Description field."
+      ],
+      "reason": "The archive modal specifically states that read-only applies to making new commits or opening issues and PRs. Repo settings are meant to stay editable so admins can still update basic details or unarchive the repo later."
     }
   ]
 }

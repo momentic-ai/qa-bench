@@ -98,7 +98,7 @@
       "expected": "Reordering custom columns should make the generated results use the corresponding new order, or clearly indicate that result ordering is separate.",
       "actual": "Notebook changed from Net Delta, Triple, Band, Upper Band to Upper Band, Triple, Band, Net Delta. After Visualize the results still showed Net Delta, Triple, Band, Upper Band. Values remained correct.",
       "reproSteps": [
-        "Use fresh test-owned question. No chart settings were intentionally changed. Result values are correct; suspicion concerns only mismatch between notebook's reordered expression chips and result order, which may have a separate intended ordering model.",
+        "Use fresh test-owned question.",
         "Using primary fixture identity, create a fresh Orders query in Sample Database.",
         "Add [Total] - [Subtotal] named QACOL Net Delta; [QACOL Net Delta] * 3 named QACOL Triple; case([Quantity] > 3, \"Bulk\", \"Single\") named QACOL Band; upper([QACOL Band]) named QACOL Upper Band.",
         "Visualize and save under a unique QACOL-prefixed name. Reload and open Editor.",
@@ -677,6 +677,49 @@
         "Use browser Back, then browser Forward. Inspect Row limit."
       ],
       "reason": "Reproduced and judged to work as intended."
+    },
+    {
+      "name": "Save dialog accepts a whitespace-only name, then fails with a raw API error \"Value must be a non-blank string.\"",
+      "summary": "The Save button is enabled for a whitespace-only name, POST /api/card returns 400, and the dialog shows the raw server wording 'Value must be a non-blank string.' under the field while the Save button's label changes to 'Failed'. (on /question (new question → Save dialog))",
+      "expected": "A name with only whitespace should be treated like an empty name: the Save button stays disabled or the dialog shows a clear validation message in the user's language before any request is sent.",
+      "actual": "The Save button is enabled for a whitespace-only name, POST /api/card returns 400, and the dialog shows the raw server wording 'Value must be a non-blank string.' under the field while the Save button's label changes to 'Failed'.",
+      "reproSteps": [
+        "Sign in as eval@momentic.ai / momentic-eval-1.",
+        "Open /question/notebook, click 'Sample Database' then 'Orders', then click 'Visualize'.",
+        "Click 'Save' in the top right to open the 'Save new question' dialog.",
+        "Leave the Name field empty and note that the dialog's 'Save' button stays disabled.",
+        "Type 5 spaces into the Name field: the 'Save' button becomes enabled (blue).",
+        "Click the dialog's 'Save' button."
+      ],
+      "reason": "Whitespace-only input surfaces the error (\"Value must be a non-blank string.\" with a 'Failed' state)"
+    },
+    {
+      "name": "Row limit accepts a 20-digit number and then breaks the question with a raw \"Invalid query\" error",
+      "summary": "The notebook accepts the value and runs the query, which fails: the results pane shows \\\"There was a problem with your question … Double check your inputs and retry your query\\\", the row count says \\\"Showing 0 rows\\\", and \\\"Show error details\\\" reveals the raw internal message \\\"Invalid query: {:stages [{:limit [\\\"integer greater than or equal to zero\\\"]}]}\\\". No validation message appears next to the Row limit field. (on /question/notebook)",
+      "expected": "The Row limit field should refuse or clamp a value that cannot be used (or say what the maximum is), instead of accepting it and failing the whole question with a raw internal error.",
+      "actual": "The notebook accepts the value and runs the query, which fails: the results pane shows \\\"There was a problem with your question … Double check your inputs and retry your query\\\", the row count says \\\"Showing 0 rows\\\", and \\\"Show error details\\\" reveals the raw internal message \\\"Invalid query: {:stages [{:limit [\\\"integer greater than or equal to zero\\\"]}]}\\\". No validation message appears next to the Row limit field.",
+      "reproSteps": [
+        "Sign in as eval@momentic.ai and open /question/notebook, choose Sample Database > Orders.",
+        "Add a sort step: sort by Quantity, then add a second sort by Total.",
+        "Click the Row limit step icon and type 99999999999999999999 (twenty 9s) in \"Enter a limit\", press Tab (the field keeps the value).",
+        "Click Visualize."
+      ],
+      "reason": "The error message seems sufficient - the input here is invalid. Accepting an input in the frontend does not necessitate that the input saves successfully"
+    },
+    {
+      "name": "Saving query edits from a stale tab silently undoes a separately saved question rename",
+      "summary": "Saving query edits from a stale tab silently undoes a separately saved question rename.",
+      "expected": "Saving only the row-limit edit should retain the independently saved title, or warn that it will overwrite a newer saved rename.",
+      "actual": "Six rows are saved, but the title returns to SAVE Orders five save-as 1021, undoing the first tab's saved rename. A whole-page AI assertion confirmed the old title, six rows, and no conflict warning after save. Replace dialog had displayed the stale name; no title was edited in that tab.",
+      "reproSteps": [
+        "Create a Sample Database Orders question, add Row limit 5, Visualize and save with a unique SAVE-prefixed name.",
+        "Open the same saved question in a second browser tab using the same session.",
+        "In the second tab use Editor to change Row limit to 6, then Visualize without saving.",
+        "In the first tab rename the question inline to SAVE Orders renamed while editing 1021 and press Enter; the new title is shown.",
+        "Return to the second tab, click Save and keep Replace original question selected, then Save.",
+        "Reload the question and inspect title and row count."
+      ],
+      "reason": "Saving from an out-of-date form saves the whole form as it was shown, so it replaces newer changes made elsewhere. Last write wins."
     }
   ]
 }

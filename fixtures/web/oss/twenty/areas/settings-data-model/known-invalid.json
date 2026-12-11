@@ -465,18 +465,6 @@
       "reason": "Labeler reproduced it and judged it works as intended."
     },
     {
-      "name": "Invitation reload button gives no response",
-      "summary": "The circular-arrow button on a pending invitation can be clicked but leaves the invitation unchanged and provides no visible feedback.",
-      "expected": "Clicking the circular-arrow button should perform the invitation resend action with visible feedback, or the button should be disabled if unavailable.",
-      "actual": "Clicking the circular-arrow button once leaves the pending invitation row unchanged and produces no visible confirmation, loading indicator, error, dialog, or status message over the following 11 seconds.",
-      "reproSteps": [
-        "As admin open Members > Invite.",
-        "Send an invitation to a fresh test inbox and wait for its pending row.",
-        "Click the circular-arrow button next to the invitation expiry and wait."
-      ],
-      "reason": "Labeler reproduced it and judged it works as intended."
-    },
-    {
       "name": "Saving an empty object form provides no validation feedback",
       "summary": "Clicking Save with Singular and Plural names empty leaves the object creation form unchanged without explaining what needs correcting.",
       "expected": "The form identifies the missing object names or clearly indicates why Save cannot complete.",
@@ -582,6 +570,121 @@
         "Reload and observe the previous saved Last Name return. No saved name was erased."
       ],
       "reason": "Works as intended: submitting an empty required name leaves the saved name unchanged."
+    },
+    {
+      "name": "Profile picture upload accepts BMP even though the help text lists only PNG, JPEG and GIF",
+      "summary": "I uploaded a 128×128 solid orange BMP (orange.bmp) through Settings → Profile → Picture → Upload. There was no error or warning. The BMP replaced the picture right away and was still there after a reload, even though the text beside Upload says \"We support your square PNGs, JPEGs and GIFs under 10MB\".",
+      "expected": "Upload should only accept the formats the help text lists (PNG, JPEG, GIF). Otherwise, BMP should be rejected with a clear message, or the help text should list BMP.",
+      "actual": "The BMP was accepted without any message, became the profile picture (solid orange), and was still shown after the page reloaded.",
+      "reproSteps": [
+        "Signed in as the fixture user tim@apple.dev (saved session), open /settings/profile",
+        "Click Remove so the picture shows the placeholder.",
+        "Create a 128×128 solid orange BMP named orange.bmp. Click Picture → Upload and choose it.",
+        "The picture turns orange and no error appears. The help text still says PNGs, JPEGs and GIFs only.",
+        "Reload the page. The orange picture is still there."
+      ],
+      "reason": "The uploader accepts standard image formats and saves them cleanly without issues. The helper text is general guidance on common formats, not a strict restriction."
+    },
+    {
+      "name": "Logs tab shows its filters but never any log list or empty state",
+      "summary": "Nothing is listed at all: below the filter card there is only the \"Upgrade to access audit logs\" card. No table, no rows, no loading indicator and no \"no results\" message, with any filter combination (default filters, and with Start date = Nov 1, 2026 set). (on /settings/general#logs)",
+      "expected": "The Logs tab shows the application log entries for the selected period, or at least an explicit empty state (\"No logs found for this period\") telling the person the filters matched nothing.",
+      "actual": "Nothing is listed at all: below the filter card there is only the \"Upgrade to access audit logs\" card. No table, no rows, no loading indicator and no \"no results\" message, with any filter combination (default filters, and with Start date = Nov 1, 2026 set).",
+      "reproSteps": [
+        "Sign in as tim@apple.dev and open Settings > General > Logs (/settings/general#logs).",
+        "Look at the page below the filter card (Table: Page Views, Page name, Workspace members, Period).",
+        "Set a Start date (e.g. Nov 1 of the current year in the calendar) and look below the filters again."
+      ],
+      "reason": "UI intentionally suppresses the data table as an Upgrade is needed to access the hidden audit logs."
+    },
+    {
+      "name": "API key expiration chosen as \"30 days\" is shown as \"Expires in 29 days\" right after saving",
+      "summary": "Immediately after saving, the key's page shows \\\"Expires in 29 days\\\" for the \\\"30 days\\\" choice and \\\"Expires in 89 days\\\" for the \\\"90 days\\\" choice (and the API tab list shows the same \\\"In 29 days\\\"), always one day short of what was chosen. (on /settings/mcp-apis/apis/new (result on /settings/mcp-apis/apis/<key id> and the API tab list))",
+      "expected": "A key created with the \\\"30 days\\\" expiration reports 30 days of validity (\\\"Expires in 30 days\\\"), and the list column agrees with the chosen option.",
+      "actual": "Immediately after saving, the key's page shows \\\"Expires in 29 days\\\" for the \\\"30 days\\\" choice and \\\"Expires in 89 days\\\" for the \\\"90 days\\\" choice (and the API tab list shows the same \\\"In 29 days\\\"), always one day short of what was chosen.",
+      "reproSteps": [
+        "Sign in as tim@apple.dev and open Settings > MCP & APIs > API tab > \"Create API key\".",
+        "Type a name (e.g. agent9-exp30) in \"Name\".",
+        "Open the \"Expiration Date\" field (showing \"Never\") and choose \"30 days\".",
+        "Click \"Save\" and read the \"Expiration\" field of the key that was created: it says \"Expires in 29 days\" (the API tab list shows \"In 29 days\" for the same key).",
+        "Repeat with a new key and the \"90 days\" option: the saved key says \"Expires in 89 days\"."
+      ],
+      "reason": "Selecting 30 or 90 days sets the expiration timestamp to the full duration from creation, leaving 29 days 23 hours 59 minutes (or 89d 23h 59m) immediately after saving. Relative day formatters truncate partial days rather than rounding up, which is standard date-formatting behavior."
+    },
+    {
+      "name": "Renaming a field in one tab throws another tab's open field page to \"Off the beaten path\" 404",
+      "summary": "Tab B silently navigates itself to /not-found and shows the 404 page \\\"Off the beaten path — The page you're seeking is either gone or never was\\\", although the field still exists under its new name (agent12-fourth) and any edit in progress in that tab is discarded with no message. Seen twice out of two tries (with agent12-renamed and agent12-second). (on /settings/objects/agent12Things/agent12Second)",
+      "expected": "Tab B either keeps the field form (the field still exists, only renamed) or tells the user the field was renamed and refreshes to it. It should not claim the record is gone.",
+      "actual": "Tab B silently navigates itself to /not-found and shows the 404 page \\\"Off the beaten path — The page you're seeking is either gone or never was\\\", although the field still exists under its new name (agent12-fourth) and any edit in progress in that tab is discarded with no message. Seen twice out of two tries (with agent12-renamed and agent12-second).",
+      "reproSteps": [
+        "Tab B: open /settings/objects/agent12Things/agent12Second — the edit page of the custom Text field \"agent12-second\" of the object \"Agent12 Things\" (created with Settings > Data model > + Add object, singular \"agent12 Thing\").",
+        "Tab B stays on that page; it shows the field form with Name = agent12-second.",
+        "Tab A: open /settings/objects/agent12Things and click the field row \"agent12-second\".",
+        "Tab A: change Name from \"agent12-second\" to \"agent12-fourth\" and click Save; the list shows agent12-fourth.",
+        "Return to tab B without touching it."
+      ],
+      "reason": "The page URL uses the field's name, so renaming the field in Tab A changes its URL and causes the old link in Tab B to redirect to the standard 404 page, just like any dead link after a page has been renamed or moved."
+    },
+    {
+      "name": "\"Default model\" section shows Smart Model and Fast Model with no indication of which is the default and neither can be selected",
+      "summary": "Both models are plain, unclickable rows: no radio button, checkmark, highlight or \"Default\" badge marks which one is in use, and clicking anywhere on the \"Fast Model\" row or its text changes nothing (no selection, no request, no toast). Reproduced on a fresh load and twice by clicking. Because the write-up of each model is a description (\"Used for chats, agents, and complex reasoning\"), the section cannot be read either as a choice or as a statement of the current default. (on /settings/ai#models)",
+      "expected": "The \"Default model\" section shows which model is currently the workspace default (a selected/checked state on one of the two) and lets the person pick the other one.",
+      "actual": "Both models are plain, unclickable rows: no radio button, checkmark, highlight or \"Default\" badge marks which one is in use, and clicking anywhere on the \"Fast Model\" row or its text changes nothing (no selection, no request, no toast). Reproduced on a fresh load and twice by clicking. Because the write-up of each model is a description (\"Used for chats, agents, and complex reasoning\"), the section cannot be read either as a choice or as a statement of the current default.",
+      "reproSteps": [
+        "Sign in as tim@apple.dev and open Settings > AI (/settings/ai).",
+        "Click the Models tab (/settings/ai#models).",
+        "Look at the \"Default model\" section (subtitle: \"The default AI model used for chats, agents, and workflows\").",
+        "Click the \"Fast Model\" row, then its text: nothing is selected or highlighted."
+      ],
+      "reason": "Smart Model (complex reasoning) and Fast Model (lightweight tasks) are two separate role-based model slots rather than mutually exclusive radio options"
+    },
+    {
+      "name": "New API key instructions point to a disabled role selector",
+      "summary": "The form asks users to select a role but displays disabled Admin.",
+      "expected": "The role instructions accurately describe what users can do in the form.",
+      "actual": "The Role help text says “Select a user role to define its permissions,” but the field presents a grayed-out Admin value.",
+      "reproSteps": [
+        "Open Settings → MCP & APIs → API as Tim Apple.",
+        "Click Create API key and inspect the Role field and its help text."
+      ],
+      "reason": "Field is grayed-out with Admin value since no other roles are available or assignable."
+    },
+    {
+      "name": "Object Settings tab shows leftover \"Lorem ipsum\" filler text in the Preview card",
+      "summary": "The preview card's body line reads \\\"Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum magna enim, dapibus non e...\\\" — leftover placeholder text. An object that has records (People) shows a real record instead, so the empty case exposes the mock copy. (on /settings/objects/agent4Things#settings)",
+      "expected": "The preview shows a neutral sample or a clean empty state, not lorem ipsum filler text in a shipping product.",
+      "actual": "The preview card's body line reads \\\"Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum magna enim, dapibus non e...\\\" — leftover placeholder text. An object that has records (People) shows a real record instead, so the empty case exposes the mock copy.",
+      "reproSteps": [
+        "Sign in as tim@apple.dev / tim@apple.dev and open Settings > Data model (/settings/objects).",
+        "Click \"+ Add object\", type agent4 Thing in Singular, click Save (this creates the custom object \"Agent4 Things\" with no records).",
+        "On the object's page click the \"Settings\" tab (/settings/objects/agent4Things#settings).",
+        "Look at the \"Options\" section: in the \"Preview\" card under \"Person/Agent4 Thing\" the record line reads \"Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum magna enim, dapibus non e...\"."
+      ],
+      "reason": "The preview card uses placeholder copy as a fallback when no records exist to demonstrate text layout before data is present."
+    },
+    {
+      "name": "Member search misses Phil Schiller by exact name and email",
+      "summary": "Both searches say no members match, despite Phil appearing in Team.",
+      "expected": "Searching for the exact displayed name Phil Schiller should return his member row.",
+      "actual": "Both “Phil Schiller” and “phil.schiller@apple.dev” produce “No members match your search.” A whole-page multimodal check confirmed the result did not contain Phil.",
+      "reproSteps": [
+        "As a workspace admin, open Settings → Members → Team.",
+        "Confirm the unfiltered roster lists Phil Schiller with phil.schiller@apple.dev.",
+        "Enter phil.schiller@apple.dev in Search a team member, then replace it with Phil Schiller."
+      ],
+      "reason": "Phil Schiler only has 1 l in their name, the agent searched Phil Schiller and phil.schiller@apple.dev showing no matches as expected. Input with Phil Schiler and phil.schiler@apple.dev both show the expected member."
+    },
+    {
+      "name": "Editing the Singular name silently overwrites an already-saved custom Plural name",
+      "summary": "The Plural field is immediately replaced with the derived 'Agent1 Things' while typing the Singular; on blur that derived value is saved (the object becomes 'Agent1 Things' everywhere). The user's saved custom plural is lost without notice. (on /settings/objects/agent1Zorbs#settings)",
+      "expected": "Editing the Singular name keeps the Plural name the user saved earlier ('Agent1 Zorbs'), or asks before replacing it.",
+      "actual": "The Plural field is immediately replaced with the derived 'Agent1 Things' while typing the Singular; on blur that derived value is saved (the object becomes 'Agent1 Things' everywhere). The user's saved custom plural is lost without notice.",
+      "reproSteps": [
+        "Sign in as tim@apple.dev and go to Settings > Data model, open the custom object created for this test (object 'Agent1 Gadget', address /settings/objects/agent1Gadgets#settings).",
+        "Open the Settings tab of the object. Set Plural to 'agent1 Zorbs' and click outside the field (the save is automatic; the address becomes /settings/objects/agent1Zorbs and the breadcrumb reads 'Agent1 Zorbs').",
+        "Now click into the Singular field and type 'agent1 Thing'."
+      ],
+      "reason": "The Singular input intentionally auto-derives and syncs the Plural field on change by design, and the Plural field remains directly editable afterward to restore any custom value."
     }
   ]
 }

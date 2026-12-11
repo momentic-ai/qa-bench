@@ -541,6 +541,75 @@
         "Open Info and select Relationships."
       ],
       "reason": "Reproduced and judged to work as intended."
+    },
+    {
+      "name": "Turning a metric into a model and back loses the metric's line chart (it comes back as a table)",
+      "summary": "The metric's line chart is gone after the round trip: the converted model and the saved question it turns back into both render as a plain table (\\\"Created At: Month\\\" / \\\"Count\\\" rows) even though the chart settings are still stored, and the saved question's menu offers no way to get the chart back. (on /question/19-number-of-orders (previously /metric/19-number-of-orders))",
+      "expected": "Turning the metric into a model and back keeps the metric's line chart (display \\\"line\\\" with the same x/y columns), so the metric looks as it did before the conversion.",
+      "actual": "The metric's line chart is gone after the round trip: the converted model and the saved question it turns back into both render as a plain table (\\\"Created At: Month\\\" / \\\"Count\\\" rows) even though the chart settings are still stored, and the saved question's menu offers no way to get the chart back.",
+      "reproSteps": [
+        [
+          "Open /metric/19-number-of-orders (metric \"Number of Orders\" in Examples) — it is displayed as a line chart of Count over Created At: Month.",
+          "Open the \"...\" menu in the header and click \"Turn into a model\".",
+          "The model (/model/19-number-of-orders) shows the same two columns but as a table, not a chart.",
+          "Open the \"...\" menu and click \"Turn back to saved question\".",
+          "The saved question (/question/19-number-of-orders) is still a table; the line chart the metric had before the conversion is not shown and cannot be reached from the header menu."
+        ]
+      ],
+      "reason": "I see no reason why turning into a model and back to a question would save the visualization settings. It's expected that as soon as you turn it into a model it would lose its visualization settings"
+    },
+    {
+      "name": "Pressing Enter in the model description field does not save the edit and the new text is lost",
+      "summary": "Enter sends no request: the field stays in edit mode with the typed text and the edit is silently discarded. After reload the description is back to the previously saved value 'agent12 updated description'. Clicking outside the field instead does send PUT /api/card/45 and the value is kept, so only the Enter key loses the edit. (on /model/45-agent12-model-beta (Info panel → Overview → Description))",
+      "expected": "Enter in the single-line description field commits the new description, as it does elsewhere in the app; after reload the Info panel shows 'agent12 third description'.",
+      "actual": "Enter sends no request: the field stays in edit mode with the typed text and the edit is silently discarded. After reload the description is back to the previously saved value 'agent12 updated description'. Clicking outside the field instead does send PUT /api/card/45 and the value is kept, so only the Enter key loses the edit.",
+      "reproSteps": [
+        "Open /model/45-agent12-model-beta (model 'agent12-model-beta', formerly agent12-model-alpha, in Our analytics).",
+        "Click the circle-i 'More info' button in the header to open the Info panel.",
+        "Click the description text under the 'Description' heading so it turns into a text input.",
+        "Type 'agent12 third description' and press Enter (no request is sent).",
+        "Reload the page and reopen the Info panel."
+      ],
+      "reason": "Pressing Enter inserts a new line rather than submitting, while clicking outside triggers the save."
+    },
+    {
+      "name": "Cancel on an untouched new-metric editor warns \"Discard your changes?\" although nothing was changed",
+      "summary": "The dialog \\\"Discard your changes? Your changes haven't been saved, so you'll lose them if you navigate away.\\\" with a red \\\"Discard changes\\\" button appears even though the editor is still empty (no table, no summary, nothing changed); the only interaction was typing a query into the closed \\\"Search for tables and more...\\\" box. \\\"Discard changes\\\" then sends the person to the app's home page, not back to Browse > Metrics where they came from. (on /metric/query (new metric, Cancel))",
+      "expected": "Cancel on an unchanged new metric leaves the editor without a warning about unsaved changes (or only warns when something was actually changed), and returns to the page the person came from.",
+      "actual": "The dialog \\\"Discard your changes? Your changes haven't been saved, so you'll lose them if you navigate away.\\\" with a red \\\"Discard changes\\\" button appears even though the editor is still empty (no table, no summary, nothing changed); the only interaction was typing a query into the closed \\\"Search for tables and more...\\\" box. \\\"Discard changes\\\" then sends the person to the app's home page, not back to Browse > Metrics where they came from.",
+      "reproSteps": [
+        "Sign in and open /browse/metrics, then click the \"+\" (Create a new metric) link",
+        "Do not choose any table or aggregation; the \"Data\" card stays empty",
+        "Click \"Cancel\" in the top right of the metric editor"
+      ],
+      "reason": "Creating a new metric initializes a new metric draft in state, so clicking \"Cancel\" intentionally prompts for confirmation (Same behavior observed on new models)."
+    },
+    {
+      "name": "Edit metadata opens Model Settings for a model with the List view",
+      "summary": "On a saved Products model (QA Cedar Products, with Table selected as the default view), clicking the model menu item labeled \"Edit metadata 92%\" opens the Settings tab instead of Columns.",
+      "expected": "Clicking \"Edit metadata 92%\" opens the Columns tab and displays the model's field metadata controls.",
+      "actual": "The Settings tab is selected and the right panel displays Model Settings, the Table/List default view chooser (with Table selected), and Customize the List layout, with no column metadata editor displayed.",
+      "reproSteps": [
+        "As Harbor Admin, create and save a notebook model based on Sample Database → Products in Our analytics.",
+        "Use a model with List configured as its saved default view, then return to its results page.",
+        "Open the model’s ellipsis menu and choose Edit metadata.",
+        "Observe which editor tab opens and what appears in the right panel."
+      ],
+      "reason": "opens the Columns tab and displays the model's field metadata controls."
+    },
+    {
+      "name": "Whitespace-only metric name passes the dialog's validation, then fails with the raw error \"Value must be a non-blank string.\" and a \"Failed\" button",
+      "summary": "The Save button stays enabled for a whitespace-only name (it is correctly disabled for an empty name). Clicking it sends POST /api/card, which returns 400, and the dialog shows the raw API message \\\"Value must be a non-blank string.\\\" under the Name field while the Save button changes its label to \\\"Failed\\\" and stays disabled. The name has to be retyped before saving is possible again. (on /metric/query (Save metric dialog))",
+      "expected": "A whitespace-only name is rejected in the dialog itself, like an empty name (Save stays disabled), or is trimmed to empty so the person gets a plain validation message instead of a raw server error.",
+      "actual": "The Save button stays enabled for a whitespace-only name (it is correctly disabled for an empty name). Clicking it sends POST /api/card, which returns 400, and the dialog shows the raw API message \\\"Value must be a non-blank string.\\\" under the Name field while the Save button changes its label to \\\"Failed\\\" and stays disabled. The name has to be retyped before saving is possible again.",
+      "reproSteps": [
+        "Sign in as eval@momentic.ai and open /browse/metrics",
+        "Click the \"+\" (Create a new metric) in the top right of the Metrics list",
+        "In \"Pick your starting data\" click \"Sample Database\" then the \"Orders\" table (Count is already chosen)",
+        "Click \"Save\" in the top right to open the \"Save metric\" dialog",
+        "Replace the Name with three spaces and click \"Save\""
+      ],
+      "reason": "User is unable to save whitespace-only name and validation message is received."
     }
   ]
 }
