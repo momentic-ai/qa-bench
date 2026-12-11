@@ -1097,6 +1097,155 @@
         "Open the saved README and inspect #123."
       ],
       "severity": 3
+    },
+    {
+      "name": "Go to file breadcrumb drops the selected branch and returns to main",
+      "summary": "From the docs/release-owners branch, the file finder's harbor-handbook breadcrumb opens /eval/harbor-handbook. That page shows the main branch (1 commit, 4ff25d14a0) instead of docs/release-owners (2 commits, 698207d676).",
+      "expected": "The breadcrumb opens the repository root on docs/release-owners, the branch the finder was opened for.",
+      "actual": "The breadcrumb links to /eval/harbor-handbook with no branch in the URL. The root page opens with main selected and shows main's latest commit, 4ff25d14a0.",
+      "reproSteps": [
+        [
+          "Signed in as eval (restored saved session), open /eval/harbor-handbook/src/branch/docs/release-owners. The branch selector shows docs/release-owners, with 2 commits and latest commit 698207d676.",
+          "Click Go to file. This opens /eval/harbor-handbook/find/branch/docs/release-owners.",
+          "Click the harbor-handbook breadcrumb to the left of the finder input.",
+          "The page goes to /eval/harbor-handbook with main selected, 1 commit and commit 4ff25d14a0."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "File finder on a non-existent branch shows a blank list with no error, and claims \"No matching file found\"",
+      "summary": "The find page renders with an empty result area and no message at all; typing any query then answers \"No matching file found\", which says the files do not match rather than that the branch does not exist. The app's own 404 page is shown for the same non-existent branch on the Code page, so the two screens disagree. (on /eval/harbor-handbook/find/branch/no-such-branch-xyz)",
+      "expected": "The page should say the branch does not exist (as /eval/harbor-handbook/src/branch/no-such-branch-xyz does with a 404 Not Found page), not present an empty, unexplained finder that answers \"No matching file found\" for every query.",
+      "actual": "The find page renders with an empty result area and no message at all; typing any query then answers \"No matching file found\", which says the files do not match rather than that the branch does not exist. The app's own 404 page is shown for the same non-existent branch on the Code page, so the two screens disagree.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1.",
+          "Navigate to /eval/harbor-handbook/find/branch/no-such-branch-xyz (branch does not exist; e.g. a mistyped or deleted branch name).",
+          "Observe the file finder page: only the input box is shown, the result area is completely empty with no message.",
+          "Type \"r\" into the input (a query that matches README.md, docs/releases.md and docs/contributing.md on the real branches).",
+          "Observe the message shown."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Commit search results no longer show the tag badge that the commit list shows on the same commit",
+      "summary": "In the search results the row for 4ff25d14a0 shows only the message 'Add engineering handbook and release checklist', without the 'v1.0.0' tag badge that is shown for the identical row in the unfiltered commit list. The badge is missing for every result row, in both 'This Branch' and 'All Branches' searches. (on /eval/harbor-handbook/commits/branch/docs/release-owners/search?q=release)",
+      "expected": "The same commit is shown with the same data in both views, including the 'v1.0.0' tag badge that marks it in the branch history.",
+      "actual": "In the search results the row for 4ff25d14a0 shows only the message 'Add engineering handbook and release checklist', without the 'v1.0.0' tag badge that is shown for the identical row in the unfiltered commit list. The badge is missing for every result row, in both 'This Branch' and 'All Branches' searches.",
+      "reproSteps": [
+        [
+          "Open the commit history of the branch docs/release-owners (/eval/harbor-handbook/commits/branch/docs/release-owners) and look at the last row: commit 4ff25d14a0 'Add engineering handbook and release checklist' carries the tag badge 'v1.0.0'.",
+          "Type 'release' in the 'Search commits...' box and submit (the page goes to /commits/branch/docs/release-owners/search?q=release).",
+          "Look at the row for the same commit 4ff25d14a0 in the search results."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "The \"All Branches\" scope on the commit history is silently discarded when the search box is empty: the selector snaps back to \"This Branch\" and the same commits stay",
+      "summary": "The page goes to /commits/branch/main/search?q=&all=true, answers with a redirect back to /commits/branch/main, and shows the scope selector back on \\\"This Branch\\\" with the identical 20 commits and the heading \\\"20 Commits\\\" — no message at all. The repository has 12 other branches with commits that are not on main, so an all-branches list would differ; the option simply never applies. With a search text typed (q=agent7) the same option does work (\\\"All Branches\\\", 3 Commits), so only the empty-query case drops the scope. (on /eval/harbor-handbook/commits/branch/main)",
+      "expected": "The commit list switches to all branches (rows from the other 12 branches, heading count matching), or the page says that a search text is needed for the scope — the chosen scope must not be silently thrown away.",
+      "actual": "The page goes to /commits/branch/main/search?q=&all=true, answers with a redirect back to /commits/branch/main, and shows the scope selector back on \\\"This Branch\\\" with the identical 20 commits and the heading \\\"20 Commits\\\" — no message at all. The repository has 12 other branches with commits that are not on main, so an all-branches list would differ; the option simply never applies. With a search text typed (q=agent7) the same option does work (\\\"All Branches\\\", 3 Commits), so only the empty-query case drops the scope.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/commits/branch/main.",
+          "Click the scope dropdown at the right of the \"Search commits...\" box (it shows \"This Branch\") and choose \"All Branches\" — the control now reads \"All Branches\".",
+          "Leave the search box empty and press the magnifier button next to it (\"Search...\").",
+          "Look at the scope control, the URL, the heading and the listed commits."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Escape does not close the \"Code\" clone dropdown, unlike the \"Add File\" menu",
+      "summary": "The Code menu stays open after Escape; only a second click on \\\"Code\\\" or a click elsewhere closes it. Reproduced twice (Escape pressed twice each time). The \\\"Add File\\\" menu next to it does close with Escape, so the two menus behave differently. (on /eval/harbor-handbook)",
+      "expected": "Escape closes the open Code menu, as it does for the neighbouring \\\"Add File\\\" menu on the same page.",
+      "actual": "The Code menu stays open after Escape; only a second click on \\\"Code\\\" or a click elsewhere closes it. Reproduced twice (Escape pressed twice each time). The \\\"Add File\\\" menu next to it does close with Escape, so the two menus behave differently.",
+      "reproSteps": [
+        [
+          "Open /eval/harbor-handbook (signed in as eval).",
+          "Click the \"Code\" button on the right of the \"Go to file / Add File\" row so the Clone panel (HTTPS / Tea CLI, clone URL, Download ZIP / TAR.GZ / BUNDLE) opens.",
+          "Press Escape once, then again (the button keeps focus)."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Upload page commit message placeholder shows an empty branch name: 'Upload files to \"\"'",
+      "summary": "The commit summary field shows the placeholder 'Upload files to \\\"\\\"' — the quotes are empty — while the option further down the same form reads 'Commit directly to the agent3-patch branch.' The target branch name is missing from the placeholder. (on /eval/harbor-handbook/_upload/agent3-patch/)",
+      "expected": "The placeholder names the branch the files go to, e.g. 'Upload files to \\\"agent3-patch\\\"', the same branch the radio option below names.",
+      "actual": "The commit summary field shows the placeholder 'Upload files to \\\"\\\"' — the quotes are empty — while the option further down the same form reads 'Commit directly to the agent3-patch branch.' The target branch name is missing from the placeholder.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/_upload/agent3-patch/",
+          "Look at the commit summary field of the 'Commit Changes' form (first field, below the drop area).",
+          "Compare it with the radio option 'Commit directly to the agent3-patch branch.' further down."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "New File from a file's blame page opens the editor inside the file itself (docs/releases.md/ instead of docs/)",
+      "summary": "The editor opens at \"harbor-handbook / docs / releases.md /\" — the file releases.md is used as the directory, so a new file would be created as docs/releases.md/<name>, which cannot exist next to the file docs/releases.md. The Apply Patch entry on the same menu has the same wrong path (/_diffpatch/main/docs/releases.md). (on /eval/harbor-handbook/blame/branch/main/docs/releases.md)",
+      "expected": "New File from a file's page should open the editor in the file's containing folder, i.e. breadcrumb \"harbor-handbook / docs /\" (the same control on the folder page docs opens /_new/main/docs), so the new file is created as docs/<name>.",
+      "actual": "The editor opens at \"harbor-handbook / docs / releases.md /\" — the file releases.md is used as the directory, so a new file would be created as docs/releases.md/<name>, which cannot exist next to the file docs/releases.md. The Apply Patch entry on the same menu has the same wrong path (/_diffpatch/main/docs/releases.md).",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/harbor-handbook/blame/branch/main/docs/releases.md",
+          "Click the \"Add File\" button above the file header and choose \"New File\".",
+          "Read the breadcrumb on the page that opens: \"harbor-handbook / docs / releases.md /\" with the \"Name your file…\" box after it.",
+          "For comparison, open /eval/harbor-handbook/src/branch/main/docs (the folder) and use Add File -> New File: there the editor opens at \"harbor-handbook / docs /\"."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Branches list shows the wrong author (\"eval\") for the latest commit of docs/release-owners, which is authored by Alex Rivera",
+      "summary": "The docs/release-owners row credits commit 698207d676 to user \\\"eval\\\": it shows the avatar /avatars/51965088c5db83c3fd307f308d25198a (title \\\"eval\\\") and the name \\\"eval\\\" linking to /eval. The commit page of 698207d676 and the branch's own commit history both show the author as \\\"Alex Rivera\\\" (avatar daf006c44fe290681b00919b90ff875c). The same commit therefore has two different authors on two pages. (on /eval/harbor-handbook/branches)",
+      "expected": "The author shown next to the branch's latest commit is the same person everywhere: Alex Rivera, as on the commit page /eval/harbor-handbook/commit/698207d676ddae410c422cf90f785f0b8d04bb14 and in the branch history /eval/harbor-handbook/commits/branch/docs/release-owners.",
+      "actual": "The docs/release-owners row credits commit 698207d676 to user \\\"eval\\\": it shows the avatar /avatars/51965088c5db83c3fd307f308d25198a (title \\\"eval\\\") and the name \\\"eval\\\" linking to /eval. The commit page of 698207d676 and the branch's own commit history both show the author as \\\"Alex Rivera\\\" (avatar daf006c44fe290681b00919b90ff875c). The same commit therefore has two different authors on two pages.",
+      "reproSteps": [
+        [
+          "Open /eval/harbor-handbook/branches (signed in as eval).",
+          "Read the \"docs/release-owners\" row of the Branches list: it shows commit 698207d676, the message \"Document release captain and verification responsibilities\", \"Updated last year\" and then the author avatar with the name \"eval\" (linking to /eval).",
+          "Open /eval/harbor-handbook/commits/branch/docs/release-owners and read the author of commit 698207d676.",
+          "Also open /eval/harbor-handbook/commit/698207d676ddae410c422cf90f785f0b8d04bb14 and read the author."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Creating a tag with an invalid name reports \"New branch name must be...\"",
+      "summary": "A red banner at the top of the page says \\\"New branch name must be a well-formed Git reference name.\\\" — it talks about a branch, although a tag was being created and no branch was involved. The tag is not created, but the message points the person at the wrong thing. (on /eval/harbor-handbook/src/tag/v1.0.0)",
+      "expected": "A message about the tag name, e.g. \\\"Tag name must be a well-formed Git reference name.\\\", since the control that failed creates a tag.",
+      "actual": "A red banner at the top of the page says \\\"New branch name must be a well-formed Git reference name.\\\" — it talks about a branch, although a tag was being created and no branch was involved. The tag is not created, but the message points the person at the wrong thing.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/src/tag/v1.0.0",
+          "Click the branch/tag selector button showing \"v1.0.0\" under the Commit/Branches/Tag bar.",
+          "In the selector click the \"Tags\" tab.",
+          "Type \"agent15 bad name\" into the \"Find tag\" field.",
+          "Click the entry \"Create tag agent15 bad name\" (it says \"from v1.0.0\")."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "File finder opened with a directory in the address links every result to a 404",
+      "summary": "Every result link is built with the subpath inserted after the branch name, e.g. agent10-dir/agent10-note.md links to /eval/harbor-handbook/src/branch/main/docs/agent10-dir/agent10-note.md. Clicking it gives '404 Not Found — Path docs/agent10-dir/agent10-note.md doesn't exist in branch/main'. The list itself shows repo-root paths (agent10-dir/agent10-note.md, docs/contributing.md, README.md), so the prefix is added wrongly to every result. (on /eval/harbor-handbook/find/branch/main/docs)",
+      "expected": "Clicking a result should open that file at its real path, /eval/harbor-handbook/src/branch/main/agent10-dir/agent10-note.md, as it does when the finder is opened at /find/branch/main.",
+      "actual": "Every result link is built with the subpath inserted after the branch name, e.g. agent10-dir/agent10-note.md links to /eval/harbor-handbook/src/branch/main/docs/agent10-dir/agent10-note.md. Clicking it gives '404 Not Found — Path docs/agent10-dir/agent10-note.md doesn't exist in branch/main'. The list itself shows repo-root paths (agent10-dir/agent10-note.md, docs/contributing.md, README.md), so the prefix is added wrongly to every result.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1.",
+          "Open /eval/harbor-handbook/find/branch/main/docs (the finder address with a directory appended, which the finder page accepts).",
+          "The page lists repo-root paths: agent2-newfile/a.md, agent10-dir/agent10-note.md, agent12-<b>x</b>.md, agent12-finder-test.md, docs/contributing.md, docs/releases.md, README.md.",
+          "Type 'agent10-dir' in the finder field, then click the single result 'agent10-dir/agent10-note.md'."
+        ]
+      ],
+      "severity": 3
     }
   ]
 }

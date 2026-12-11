@@ -282,9 +282,17 @@
       "expected": "The stale fast-forward-only merge is refused with a message explaining that the base branch changed (as Gitea does for other out-of-date merges), not a server error.",
       "actual": "Confirming the fast-forward-only merge after a new commit landed on main showed 'server error: 500' and left the PR open. Reloading removed the Fast-forward only option.",
       "reproSteps": [
-        "Open a pull request, choose Fast-forward only and open the merge confirmation; leave the tab open.",
-        "In another tab, commit a different change directly to the base branch.",
-        "Return to the first tab without reloading and confirm the merge."
+        [
+          "Open a pull request, choose Fast-forward only and open the merge confirmation; leave the tab open.",
+          "In another tab, commit a different change directly to the base branch.",
+          "Return to the first tab without reloading and confirm the merge."
+        ],
+        [
+          "As eval, use a disposable initialized repository with Fast-forward only available.",
+          "Create a head branch from main, append a line to README.md on the head, and open a PR into main.",
+          "Commit a new file directly to main without touching README.md.",
+          "Reopen the PR, choose Fast-forward only from the merge dropdown, and confirm."
+        ]
       ],
       "severity": 1
     },
@@ -1008,6 +1016,114 @@
         "Check whether pull requests with that label are excluded."
       ],
       "severity": 3
+    },
+    {
+      "name": "Reviewers dropdown in the PR sidebar does not close on Escape after a user is picked",
+      "summary": "The dropdown stays open with maya checkmarked; Escape does nothing. It only closes when the \\\"Reviewers\\\" header itself is clicked. Happened 2 of 2 times after picking a user (and 0 of 1 when nothing was picked). (on /eval/harbor-handbook/pulls/14)",
+      "expected": "Escape closes the Reviewers dropdown, as it does when the dropdown is opened and Escape is pressed without picking anyone (the selection is only saved when the dropdown closes).",
+      "actual": "The dropdown stays open with maya checkmarked; Escape does nothing. It only closes when the \\\"Reviewers\\\" header itself is clicked. Happened 2 of 2 times after picking a user (and 0 of 1 when nothing was picked).",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/harbor-handbook/pulls/14 (PR \"agent14-sidebar: review and assignee test PR\")",
+          "In the right sidebar click the \"Reviewers\" header — a dropdown with a \"Filter Reviewer\" field and the users alex and maya opens",
+          "Click \"maya\" in the dropdown list so a checkmark appears next to her",
+          "Press the Escape key"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Changing a pull request's base branch moves the \"added 1 commit\" timeline event to the end and re-stamps it \"now\"",
+      "summary": "After the two base-branch changes the timeline ends with \"eval changed target branch from main to agent4-base-branch 1 minute ago\", \"eval changed target branch from agent4-base-branch to main now\" and then \"eval added 1 commit now / agent4: reopen test file ab6a366877\", while \"eval commented 15 minutes ago\" stays at the top — the commit that was pushed 16 minutes earlier is re-stamped \"now\" and pulled out of its chronological place in the timeline. (on /eval/harbor-handbook/pulls/18)",
+      "expected": "Changing the target branch should only add a \"changed target branch\" event; the existing \"added 1 commit\" event keeps its original position in the timeline (right after the description, before the close/reopen and branch-change events) and its original time.",
+      "actual": "After the two base-branch changes the timeline ends with \"eval changed target branch from main to agent4-base-branch 1 minute ago\", \"eval changed target branch from agent4-base-branch to main now\" and then \"eval added 1 commit now / agent4: reopen test file ab6a366877\", while \"eval commented 15 minutes ago\" stays at the top — the commit that was pushed 16 minutes earlier is re-stamped \"now\" and pulled out of its chronological place in the timeline.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/harbor-handbook/pulls/18 (agent4-reopen-flow PR) and note the timeline order: the \"added 1 commit\" event sits directly under the description, before the close/reopen events.",
+          "Press the \"Edit\" button at the top right of the pull request.",
+          "In the edit bar open the \"merge into: eval:main\" dropdown and choose \"eval:agent4-base-branch\" (a branch created from main with one extra file), then press \"Save\".",
+          "Press \"Edit\" again, open the \"merge into\" dropdown, choose \"eval:main\", press \"Save\".",
+          "Scroll through the Conversation timeline and read the last three events."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Author filter applies but the control shows no selected user, and its prefilled search box offers no matching user",
+      "summary": "The Author control still reads just 'Author' with no user shown, so nothing on the page tells the person the list is filtered by alex (only 'opened by alex' in the row hints at it). Reopening the dropdown shows the search box prefilled with 'alex' but no alex row to see or unselect — only 'All users' — so the active filter cannot be seen or cleared by name. Seen twice: right after choosing alex, and after a reload. (on /pulls)",
+      "expected": "The Author filter shows the selected user in the dropdown (like the Sort control shows the active order) and, when reopened, lists that user as the current selection so it can be seen and cleared.",
+      "actual": "The Author control still reads just 'Author' with no user shown, so nothing on the page tells the person the list is filtered by alex (only 'opened by alex' in the row hints at it). Reopening the dropdown shows the search box prefilled with 'alex' but no alex row to see or unselect — only 'All users' — so the active filter cannot be seen or cleared by name. Seen twice: right after choosing alex, and after a reload.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /pulls",
+          "Click the 'Author' dropdown above the list",
+          "Type 'alex' in its 'Search users' box and click the 'alex' option",
+          "The list is now filtered to alex's pull request (#25) and the address ends with &poster=alex",
+          "Look at the Author control: it still reads 'Author'; click it again — the search box holds 'alex' but no alex row is offered, only 'All users'"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Org pull request dashboard: sidebar counter still says 5 while the Author filter leaves the list empty",
+      "summary": "The list shows 'No results' and the tab says '0 Open / 0 Closed', but the sidebar still says 'In your repositories 5' and 'Created by you 5'. The same sidebar does follow the search box (a search that matches nothing shows 'In your repositories 0'), so the counter contradicts the list it sits next to. (on /org/harbor14/pulls)",
+      "expected": "The sidebar counter should match the filtered list (0), as the Open/Closed tab already does, since the page presents the counter as the number of pull requests in the current result set.",
+      "actual": "The list shows 'No results' and the tab says '0 Open / 0 Closed', but the sidebar still says 'In your repositories 5' and 'Created by you 5'. The same sidebar does follow the search box (a search that matches nothing shows 'In your repositories 0'), so the counter contradicts the list it sits next to.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /org/harbor14/pulls (the org has 5 open PRs, all opened by eval).",
+          "Click 'Author', type 'alex' in 'Search users' and pick the user alex.",
+          "Read the page: the result area says 'No results / Try adjusting your search filters.' and the tab reads '0 Open 0 Closed', but the left column still reads 'In your repositories 5' and 'Created by you 5'.",
+          "Reload the page (address .../org/harbor14/pulls?type=your_repositories&sort=oldest&state=open&poster=alex): the contradiction stays.",
+          "For comparison, type a text that matches no PR (e.g. 'zzqq-nothing-matches') in the 'Search pulls...' box and press Enter: the sidebar correctly drops to 'In your repositories 0'."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Global /pulls with state=all lists only open pull requests while its counters say 2 Closed",
+      "summary": "The list shows only the open pull request 'agent7-life-2' (#19). The two closed pull requests (#22 merged, #7 closed) are missing although the page's counters read '1 Open' and '2 Closed'. The repository-level list /eval/harbor-handbook/pulls?q=agent7&state=all shows all three rows for the same filter, and /pulls?q=agent7&state=closed shows the two closed ones, so state=all behaves differently only on the global page. (on /pulls)",
+      "expected": "With state=all the result list should contain every pull request matching the search in every state: the open 'agent7-life-2' (#19) plus the two closed ones, 'agent7-merge-3: merge state check' (#22, merged) and 'agent7 lifecycle: Document release captain and verification responsibilities' (#7, closed) — exactly the numbers the page's own counters show (1 Open, 2 Closed), and the same rows the repository-level list returns for the same search and state.",
+      "actual": "The list shows only the open pull request 'agent7-life-2' (#19). The two closed pull requests (#22 merged, #7 closed) are missing although the page's counters read '1 Open' and '2 Closed'. The repository-level list /eval/harbor-handbook/pulls?q=agent7&state=all shows all three rows for the same filter, and /pulls?q=agent7&state=closed shows the two closed ones, so state=all behaves differently only on the global page.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1.",
+          "Open /pulls?q=agent7&state=all (search box value 'agent7', state=all).",
+          "Read the counters and the result list.",
+          "Compare with the repository page /eval/harbor-handbook/pulls?q=agent7&state=all and with /pulls?q=agent7&state=closed."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Comment review replaces the reviewer's approval indicator",
+      "summary": "After alex had an approved status on PR #5, submitting a supplemental Comment review replaced the green approval check in the reviewer sidebar with a gray comment icon.",
+      "expected": "Adding review comments should not withdraw an existing approval; the reviewer sidebar should retain the approval indicator unless the approval is dismissed or changed to a changes request.",
+      "actual": "After submitting the supplemental Comment review and refreshing the conversation page, the green approval check disappears and alex's sidebar status becomes a gray comment icon.",
+      "reproSteps": [
+        [
+          "As contributor alex, open eval's PR #5 and submit an Approve review from Files Changed.",
+          "Confirm the reviewer sidebar shows alex with a green approval check.",
+          "Start a pending inline review on docs/releases.md, then submit it using Comment with summary 'QA supplemental inline review on the original documentation checklist.'.",
+          "Reload the conversation and inspect alex in the reviewer sidebar."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Pull request says it can merge automatically when all merge methods are disabled",
+      "summary": "An open, conflict-free PR shows a green check with “This pull request can be merged automatically.” The same merge panel then says that the PR cannot be merged because all repository merge options are disabled.",
+      "expected": "The merge panel should distinguish a conflict-free branch from a PR that can actually be merged automatically when repository settings prohibit it.",
+      "actual": "The merge panel simultaneously says “This pull request can be merged automatically” and “This pull request cannot be merged because all repository merge options are disabled.”",
+      "reproSteps": [
+        [
+          "As eval, create a disposable private repository initialized with a README.",
+          "In repository Settings, keep Pull Requests enabled but uncheck every Merge Style and save.",
+          "Edit README on a new branch and create a pull request back to main without introducing conflicts.",
+          "Read both notices in the merge panel."
+        ]
+      ],
+      "severity": 1
     }
   ]
 }

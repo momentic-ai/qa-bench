@@ -2355,6 +2355,311 @@
         "Inspect the returned draft canvas."
       ],
       "severity": 3
+    },
+    {
+      "name": "Iterator stops on first failure with Continue on iteration failure enabled",
+      "summary": "With items alpha and beta and Continue on iteration failure enabled, a zero-second Delay inside the loop ends the run at alpha, leaving Iterator output at currentItemIndex 0 and hasProcessedAllItems false.",
+      "expected": "As its helper text states, the Iterator should continue to the next iteration (beta) even when the current iteration fails.",
+      "actual": "Run #14 fails at the first iteration (alpha) with both the loop Delay and Iterator showing an error (\"Workflow has been ended before this step was...\"), and the Iterator output stays at currentItem \"alpha\", currentItemIndex 0, and hasProcessedAllItems false without advancing to beta.",
+      "reproSteps": [
+        [
+          "Create a manually tested workflow reaching an Iterator with items alpha and beta.",
+          "Leave Continue on iteration failure enabled and configure a loop Delay of 1 second; test completes with two Delay executions.",
+          "Set the loop Delay to 0 seconds and test.",
+          "Inspect failed Iterator output."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Changing manual trigger availability resets its object",
+      "summary": "Switching a manual trigger from Single to Bulk silently changes the selected object from Companies to Dashboards, redirecting where the trigger is available.",
+      "expected": "Changing single-record to bulk execution preserves the selected Companies object or clearly asks for a new selection.",
+      "actual": "Availability becomes Bulk but Object silently becomes Dashboards.",
+      "reproSteps": [
+        [
+          "Create a workflow and add Launch manually.",
+          "Set Availability to Single and Object to Companies.",
+          "Switch Availability to Bulk."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "If/Else takes else branch for a true Is not condition",
+      "summary": "A manual workflow configured with Workspace Member Id “Is not” “qa-never-member” completes along else. The run Input shows a UUID member ID, while its Node tab retains the unequal comparison.",
+      "expected": "The unequal member ID satisfies Is not qa-never-member, selecting if rather than else.",
+      "actual": "Run completes along else and the if-side Delay is not executed. Input metadata contains a UUID starting 20202020-0687-4c41, not qa-never-member; Node still shows Is not qa-never-member.",
+      "reproSteps": [
+        [
+          "Create a workflow with Launch manually and If/Else.",
+          "Set If to Metadata > Workspace Member Id, operator Is not, value qa-never-member.",
+          "Add Delay 2 seconds on the if side.",
+          "Test the workflow and open the resulting run.",
+          "Select If/Else and inspect Input metadata and Node configuration."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "If/Else cannot select the preceding Filter output",
+      "summary": "When adding an If/Else action below a connected Filter action, the If/Else field selector lists only Launch manually and omits the preceding Filter action.",
+      "expected": "The If/Else field selector allows selecting the preceding Filter action and its output in the condition.",
+      "actual": "In the If/Else field selector under Select Step, only Launch manually is listed; the preceding Filter action does not appear.",
+      "reproSteps": [
+        [
+          "Create a manual workflow with Delay connected to Filter.",
+          "Set Filter to Workspace Member Id Is not not-a-member and test; observe matchesFilter true.",
+          "Add If/Else using the plus below Filter.",
+          "Open Select a field from a previous step and go back to Select Step."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Invalid form date silently changes to December 31",
+      "summary": "Typing 99/99/2026 in a workflow Form Date field displays 12/31/2026 instead of rejecting the invalid date.",
+      "expected": "An impossible date is rejected with understandable validation rather than silently replaced with another date.",
+      "actual": "The Date field changes to 12/31/2026 and retains that value after blurring with no validation feedback.",
+      "reproSteps": [
+        [
+          "Create manual workflow with Form Date field, activate and launch it.",
+          "Type 99/99/2026 in Date and blur.",
+          "Observe 12/31/2026 without validation feedback.",
+          "Submit and inspect Form output."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Zero-minute schedule activates then reloads as every minute",
+      "summary": "Entering 0 for Minutes between triggers removes the schedule preview and only flashes a validation error as the panel closes, while workflow activation succeeds. Reloading the active workflow shows 1 minute and an every-minute schedule.",
+      "expected": "Block activation when Minutes between triggers is 0 and clearly display validation before allowing the workflow to become Active with a different interval.",
+      "actual": "A validation error briefly flashes on blur when closing the side panel at 00:11.600, activation still succeeds to mark the workflow Active, and reloading the active workflow shows Minutes between triggers set to 1 with an every-minute schedule preview.",
+      "reproSteps": [
+        [
+          "Create a workflow with On a schedule, choose Minutes, and enter 0 for Minutes between triggers.",
+          "Add a Delay action and activate the workflow.",
+          "Reload and open the schedule trigger."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Adding a code comment removes the workflow action's email mapping",
+      "summary": "In the draft of 'Create company when adding a new person', having the comment '// QA version correspondence marker' added at line 1 of 'Is this a personal email?' causes its 'primaryEmail' input and 'Primary Email' chip to disappear before reload, and after reload the comment persists without the mapping returning.",
+      "expected": "Adding a comment to the code of 'Is this a personal email?' preserves the existing 'primaryEmail' input and its 'Primary Email' mapping.",
+      "actual": "With '// QA version correspondence marker' on line 1 at 00:00.000, the 'primaryEmail' input and 'Primary Email' chip are initially visible (00:00.000-00:00.333) and then disappear by 00:00.667; after reload and reopening the node (00:18.667-00:26.667), the comment remains saved while the 'primaryEmail' input and 'Primary Email' chip are gone.",
+      "reproSteps": [
+        [
+          "In the Apple workspace, open Workflow Versions and open active v1 for Create company when adding a new person.",
+          "Click Use as Draft and open the Is this a personal email? action. Confirm primaryEmail is mapped to Primary Email.",
+          "Paste `// QA version correspondence marker` followed by a newline at the start of the first code line without replacing any original code.",
+          "Reload the workflow after the edit settles, reopen the same action, and compare the input mapping."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Deleting Draft Email while editing recipients shows step not found errors",
+      "summary": "Clicking Delete with uncommitted text still in the recipient field removed the Draft Email action from the canvas but showed two red “Workflow step not found.” messages.",
+      "expected": "Deleting the selected draft action removes it without showing errors that the step cannot be found.",
+      "actual": "The step disappeared and two red notifications said “Workflow step not found.”",
+      "reproSteps": [
+        [
+          "Create a manually launched workflow and add a Draft Email action.",
+          "Enter a recipient, leave the final one uncommitted and keep the To field focused.",
+          "Click the action's Delete control directly and inspect the canvas and notifications."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Closing workflow configuration shifts canvas nodes offscreen on mobile",
+      "summary": "On a narrow mobile viewport, closing the Form action configuration panel shifts the workflow to the right, clipping the Trigger and Form nodes and their labels at the right edge of the screen.",
+      "expected": "Closing the Form action configuration panel keeps the configured workflow nodes visible within the usable canvas area rather than shifting them off the right edge.",
+      "actual": "After closing the Form action panel, the Trigger and Form nodes shift from the left side of the canvas to the right edge of the viewport and are clipped off-screen.",
+      "reproSteps": [
+        [
+          "At 390 CSS pixels, create a workflow and select Launch manually.",
+          "Return to the canvas. Drag the canvas left until the trigger and plus button are visible.",
+          "Use the plus button to add a Form action and add a Text field.",
+          "Close the Form action panel with the top-right X."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Failed workflow action error is cut off in the run sidebar",
+      "summary": "Opening the failed Code - Logic Function step from the test run's Flow sidebar displays a single-line error in Output that is clipped at the right edge of the browser.",
+      "expected": "The Output panel makes the complete error message readable within the sidebar, for example by wrapping it.",
+      "actual": "The red error line under Output does not wrap and gets cut off at the right edge of the viewport after 'Logic function execution is disabled. Set LOGIC_F', hiding the rest of the message.",
+      "reproSteps": [
+        [
+          "In Workflows as the fixture user, create a new uniquely named workflow with a Launch manually trigger.",
+          "Add a Code - Logic Function action, leave its example code unchanged, and use Indigo71 for a and 41 for b.",
+          "Click Test in the workflow header. In the resulting Failed run's Flow sidebar, click the red Code - Logic Function action and inspect Output."
+        ],
+        [
+          "As Tim Apple at 1440px width, create a workflow with Launch manually and a Code - Logic Function action in the test environment.",
+          "Click Test to produce a failed run while logic function execution is disabled.",
+          "Open the failed run from See Runs, click the failed Code - Logic Function step on Flow, and inspect Output."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Opening a nonexistent workflow by its address shows an empty \"Untitled (0/0)\" editor with no not-found message",
+      "summary": "The editor renders as if an empty workflow named \"Untitled\" with 0 nodes existed: blank canvas, no message, no error, toolbar actions missing. With a malformed id the only feedback is a raw duplicated toast \"Invalid value for UUID: \\\"not-a-workflow-id\\\"\" and the same blank editor stays on screen. (on /object/workflow/{id})",
+      "expected": "A workflow id that does not exist should show a proper not-found state (\\\"This workflow does not exist\\\" / \\\"Record not found\\\") with a way back to the workflow list, and a malformed id should not surface a raw GraphQL validation message.",
+      "actual": "The editor renders as if an empty workflow named \"Untitled\" with 0 nodes existed: blank canvas, no message, no error, toolbar actions missing. With a malformed id the only feedback is a raw duplicated toast \"Invalid value for UUID: \\\"not-a-workflow-id\\\"\" and the same blank editor stays on screen.",
+      "reproSteps": [
+        [
+          "Sign in as tim@apple.dev / tim@apple.dev.",
+          "Type the address /object/workflow/00000000-0000-4000-8000-000000000000 in the browser and press Enter.",
+          "Observe the workflow editor: breadcrumb reads \"Workflows / Untitled (0/0)\", the canvas is completely blank and every toolbar button (Add a Node, See Runs, Deactivate, Add to Favorites) is missing.",
+          "Repeat with a malformed id: /object/workflow/not-a-workflow-id — a raw red toast \"Invalid value for UUID: \"not-a-workflow-id\"\" is shown twice and the same blank \"Untitled (0/0)\" editor remains."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Name tooltip with a very long workflow name expands to cover almost the whole screen",
+      "summary": "The tooltip renders the whole 10,000-character name unclamped: a dark box about 500 px wide and 690 px tall covering most of the page, hiding the canvas, the header buttons and the fields panel until the mouse moves away. Same on the version record page and in the workflow editor breadcrumb. (on /object/workflow/a3c16a4e-1ed7-4f84-ad4d-d2d237a9b62b (also /object/workflowVersion/48354bea-f230-4d74-96c6-e091753e96c3))",
+      "expected": "A tooltip for a long name should stay small — clamped width and a few lines (or a scrollable/truncated tooltip) — and never cover the record's fields or the editor canvas and toolbar.",
+      "actual": "The tooltip renders the whole 10,000-character name unclamped: a dark box about 500 px wide and 690 px tall covering most of the page, hiding the canvas, the header buttons and the fields panel until the mouse moves away. Same on the version record page and in the workflow editor breadcrumb.",
+      "reproSteps": [
+        [
+          "Sign in as tim@apple.dev, open /objects/workflowVersions.",
+          "Open the version record whose Workflow is \"agent1-long5000 XXXXX…\" (row v1, /object/workflowVersion/48354bea-f230-4d74-96c6-e091753e96c3).",
+          "Hover the truncated \"Workflow\" field value in the Fields panel: a dark tooltip appears showing the full name as a huge block (screenshot 1).",
+          "Click \"See Workflow\" and hover the workflow name in the editor breadcrumb (top left): the same dark block covers the canvas from the top bar to the bottom of the window (screenshot 2).",
+          "Move the mouse away and it disappears."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Failed workflow run shows the field's own label as its start time and the workflow name as \"Executed by\"",
+      "summary": "On the failed run, \\\"Workflow run started at\\\" shows the literal field label \\\"Workflow run started at\\\" instead of a date, and \\\"Executed by\\\" shows the workflow name \\\"Create company when adding a…\\\" instead of a person. The same fields are correct on the Completed run \\\"#1 - Quick Lead\\\" (Nov 24, 2026 5:40 AM / Tim Apple). (on /objects/workflowRuns and /object/workflowRun/c347a4ec-35f3-4d0c-b25e-f81152a4c808)",
+      "expected": "\\\"Workflow run started at\\\" shows the run's start date/time, and \\\"Executed by\\\" names the person (Tim Apple), like the Completed run \\\"#1 - Quick Lead\\\" does.",
+      "actual": "On the failed run, \\\"Workflow run started at\\\" shows the literal field label \\\"Workflow run started at\\\" instead of a date, and \\\"Executed by\\\" shows the workflow name \\\"Create company when adding a…\\\" instead of a person. The same fields are correct on the Completed run \\\"#1 - Quick Lead\\\" (Nov 24, 2026 5:40 AM / Tim Apple).",
+      "reproSteps": [
+        [
+          "Sign in as tim@apple.dev and open /objects/workflowRuns",
+          "In the list, click the row \"#1 - Create company when adding a new person\" with status Failed (it opens in the right side panel)",
+          "Read the record fields on the Home tab of the panel",
+          "Click \"Open\" at the bottom right of the panel to see the same record as a full page and read the Fields column"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Row context menu opens off-screen for rows near the bottom: \"Duplicate Workflow\" cannot be reached",
+      "summary": "The context menu opens downward from the clicked row without flipping up, so its lower part falls outside the window: only the first two entries (\\\"Delete Workflow\\\", \\\"Remove from Favorites\\\") are visible, clipped at the bottom edge. The remaining entries — Export Workflow, Deactivate Workflow, Test Workflow, See Runs, See Versions History, Duplicate Workflow, More actions — stay below the window (measured at y≈943 with a 720px-high window) and cannot be reached: pressing End / scrolling does not bring them into view. Duplicating a workflow from the row context menu is therefore impossible for rows in the lower part of the list. (on /objects/workflows)",
+      "expected": "The context menu should stay inside the window (flipping upward when there is no room below) so every entry, including \\\"Duplicate Workflow\\\", can be read and clicked.",
+      "actual": "The context menu opens downward from the clicked row without flipping up, so its lower part falls outside the window: only the first two entries (\\\"Delete Workflow\\\", \\\"Remove from Favorites\\\") are visible, clipped at the bottom edge. The remaining entries — Export Workflow, Deactivate Workflow, Test Workflow, See Runs, See Versions History, Duplicate Workflow, More actions — stay below the window (measured at y≈943 with a 720px-high window) and cannot be reached: pressing End / scrolling does not bring them into view. Duplicating a workflow from the row context menu is therefore impossible for rows in the lower part of the list.",
+      "reproSteps": [
+        [
+          "Sign in as tim@apple.dev and open /objects/workflows (the list holds enough rows to fill the window — 17-18 workflows).",
+          "Scroll so that the last visible row, \"Quick Lead\", sits near the bottom of the window (in my run: \"Quick Lead\" at y≈640).",
+          "Right-click that \"Quick Lead\" row.",
+          "Look at the menu that opens: only \"Delete Workflow\" and \"Remove from Favorites\" are shown, cut off at the bottom of the window.",
+          "Try to reach the rest of the menu (press End to scroll, scroll the page) — the lower entries, \"Duplicate Workflow\" among them, never become visible."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Clearing the schedule trigger's cron expression is saved silently — \"On a schedule\" trigger left with no schedule and no error",
+      "summary": "Clearing the field saves it immediately (the trigger update request returns 200), no validation message appears, and the 'at … UTC' description and 'Upcoming execution time (UTC)' list simply disappear. After a reload the expression is still empty (grey placeholder only), so an 'On a schedule' trigger is stored with no cron at all; the panel still says 'Cron will be triggered at UTC time'. (on /object/workflow/0cf3e241-eb48-4c94-9dde-7c1b15fd370b)",
+      "expected": "An empty cron expression should be refused with an error message next to the field (as an invalid pattern like 99 99 * * * is), and the previously saved schedule should stay; the trigger should never be saved with no schedule.",
+      "actual": "Clearing the field saves it immediately (the trigger update request returns 200), no validation message appears, and the 'at … UTC' description and 'Upcoming execution time (UTC)' list simply disappear. After a reload the expression is still empty (grey placeholder only), so an 'On a schedule' trigger is stored with no cron at all; the panel still says 'Cron will be triggered at UTC time'.",
+      "reproSteps": [
+        [
+          "Open /objects/workflows and click '+ New Workflow' (a new editor opens).",
+          "Click the 'Trigger / Add a Trigger' node and choose 'On a schedule' in the right-hand Trigger Type panel.",
+          "Set Trigger interval to 'Cron (Custom)' and type 30 2 * * * in Expression — the panel shows 'at 02:30 UTC' and an 'Upcoming execution time (UTC)' list.",
+          "Select the whole Expression and clear it (empty field), then click the 'Expression' label to leave the field.",
+          "Reload the page and click the trigger node again to reopen the panel."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Double-clicking \"Test\" runs the workflow twice and creates duplicate records",
+      "summary": "Both clicks go through: two runs are created for the same workflow (\"#2 - agent12-run-test\" and \"#3 - agent12-run-test\", both Completed) and the workflow's Create Record action runs twice, leaving two extra duplicate notes \"agent12-note\" with the body \"agent12 body text\". Nothing disables the Test button or asks to confirm. (on /object/workflow/d000a9ab-3535-4d6f-bdf1-0ac58a816a4f (workflow \"agent12-run-test\"), effect in /objects/workflowRuns and /objects/notes)",
+      "expected": "One test run: the Test button is disabled or ignored while the first test is starting, so a quick double-click does not run the workflow twice and does not create duplicate records.",
+      "actual": "Both clicks go through: two runs are created for the same workflow (\"#2 - agent12-run-test\" and \"#3 - agent12-run-test\", both Completed) and the workflow's Create Record action runs twice, leaving two extra duplicate notes \"agent12-note\" with the body \"agent12 body text\". Nothing disables the Test button or asks to confirm.",
+      "reproSteps": [
+        [
+          "Sign in as tim@apple.dev and open the workflow \"agent12-run-test\" (/object/workflow/d000a9ab-3535-4d6f-bdf1-0ac58a816a4f); it has the trigger \"Launch manually\" and one \"Create Record\" action that creates a Note titled \"agent12-note\" with body \"agent12 body text\"",
+          "Double-click the \"Test\" button in the workflow toolbar quickly",
+          "Open /objects/workflowRuns and look at the runs of workflow \"agent12-run-test\"",
+          "Open /objects/notes and look at the notes titled \"agent12-note\""
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "\"Duplicate Workflow\" creates nothing and shows the internal message \"Workflow version does not contain trigger\"",
+      "summary": "Nothing is created: the row count stays the same, and a toast at the bottom right says \\\"Workflow version does not contain trigger\\\". No confirmation dialog and no explanation of what is missing. The same happens on a workflow that has never had a trigger configured (the state every workflow created with \\\"Add New\\\" starts in). (on /objects/workflows)",
+      "expected": "A copy of the workflow should be created and appear in the list (named e.g. \\\"agent10-list-test (Duplicate)\\\"), or the app should say in the person's words why a draft without a trigger cannot be duplicated.",
+      "actual": "Nothing is created: the row count stays the same, and a toast at the bottom right says \\\"Workflow version does not contain trigger\\\". No confirmation dialog and no explanation of what is missing. The same happens on a workflow that has never had a trigger configured (the state every workflow created with \\\"Add New\\\" starts in).",
+      "reproSteps": [
+        [
+          "Go to /objects/workflows and filter the list: Filter > Name > Contains > agent10-list-test, so only the workflow \"agent10-list-test\" (a draft created with the \"Add New\" row, never given a trigger) is shown.",
+          "Right-click the \"agent10-list-test\" row.",
+          "Choose \"Duplicate Workflow\" in the row context menu.",
+          "Look at the list count and at the bottom-right of the window."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Invalid cron expression still shows \"Upcoming execution time\" with three identical timestamps",
+      "summary": "The page shows 'Failed to describe cron expression: Invalid cron expression. Expected 4-6 fields, got 3' and at the same time an 'Upcoming execution time (UTC)' block listing 'Nov 25, 2026 12:00 AM' three times — identical timestamps for an expression the app says is invalid. Seen twice in two tries. (on /object/workflow/d7367ac5-9535-4d90-85e6-251df920675d (workflow editor, Trigger side panel))",
+      "expected": "The page refuses the invalid expression and shows only the validation message; no execution schedule is shown for an expression it just declared invalid.",
+      "actual": "The page shows 'Failed to describe cron expression: Invalid cron expression. Expected 4-6 fields, got 3' and at the same time an 'Upcoming execution time (UTC)' block listing 'Nov 25, 2026 12:00 AM' three times — identical timestamps for an expression the app says is invalid. Seen twice in two tries.",
+      "reproSteps": [
+        [
+          "Open /objects/workflows and click '+ New Workflow' (workflow agent6-Create Test Flow).",
+          "Click the 'Add a Trigger' node on the canvas, then choose 'On a schedule'.",
+          "In the trigger panel set 'Trigger interval' to 'Cron (Custom)'.",
+          "Clear the Expression field and type '* * *', then click on the 'Expression' label to blur the field."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "At phone width the version's Flow view cuts off the trigger node",
+      "summary": "The canvas opens at desktop pan/zoom: the trigger node sits half outside the left edge so only \"ed or updated\" of \"Record is created or updated\" is visible, its \"Trigger\" label and icon are gone, and the connector to the next step starts off-screen. No zoom-to-fit control is visible; the graph has to be dragged by hand to read the first step. (on /object/workflowVersion/6766a511-cf95-5255-866c-e23c1a8cc5f9)",
+      "expected": "The whole flow, starting with the trigger node, fits the canvas at phone width (or the canvas opens scrolled so that the first node is fully visible).",
+      "actual": "The canvas opens at desktop pan/zoom: the trigger node sits half outside the left edge so only \"ed or updated\" of \"Record is created or updated\" is visible, its \"Trigger\" label and icon are gone, and the connector to the next step starts off-screen. No zoom-to-fit control is visible; the graph has to be dragged by hand to read the first step.",
+      "reproSteps": [
+        [
+          "Sign in, set the browser to 390 x 844 CSS pixels",
+          "Open /objects/workflowVersions and open the v1 row of \"Create company when adding a new person\"",
+          "On the version record, open the \"Flow\" tab",
+          "Look at the first (trigger) node on the left of the canvas"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Workflow editor opened by address without access shows a blank \"Untitled (0/0)\" canvas instead of \"Object not shared\"",
+      "summary": "The page renders the full workflow editor shell with the breadcrumb \\\"Workflows / Untitled (0/0)\\\" and a blank canvas with a small lock icon, and no message at all. The name shown is \\\"Untitled\\\", not the workflow's real name, and \\\"(0/0)\\\" suggests an existing empty workflow, so the user cannot tell they were denied access. The console and network show no error. (on /object/workflow/a0fd3d2e-dbce-4fbe-aaa3-c2403d241e19)",
+      "expected": "The editor should explain the denial the way the Workflows list does — an \\\"Object not shared / You don't have access to this object\\\" state (or an error), not an editor UI.",
+      "actual": "The page renders the full workflow editor shell with the breadcrumb \\\"Workflows / Untitled (0/0)\\\" and a blank canvas with a small lock icon, and no message at all. The name shown is \\\"Untitled\\\", not the workflow's real name, and \\\"(0/0)\\\" suggests an existing empty workflow, so the user cannot tell they were denied access. The console and network show no error.",
+      "reproSteps": [
+        [
+          "Sign in at /welcome as jony.ive@apple.dev with password tim@apple.dev (workspace member, no access to the Workflows object).",
+          "Open /objects/workflows — it correctly shows the lock illustration and \"Object not shared / You don't have access to this object.\"",
+          "Now open the workflow editor by address: /object/workflow/a0fd3d2e-dbce-4fbe-aaa3-c2403d241e19 (the workflow \"agent15-Shared Check Flow\" created by tim@apple.dev).",
+          "Wait for the page to load."
+        ]
+      ],
+      "severity": 3
     }
   ]
 }

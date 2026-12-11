@@ -87,9 +87,17 @@
       "expected": "A tag without a release should not claim a release was published.",
       "actual": "A Git tag with no release has New Release on the Tags list, but its detail page says “eval released this.”",
       "reproSteps": [
-        "Create a disposable Git tag on the seeded repository without creating a release.",
-        "Open Releases → Tags and verify the row offers New Release.",
-        "Open the tag detail page and observe “eval released this.”"
+        [
+          "Create a disposable Git tag on the seeded repository without creating a release.",
+          "Open Releases → Tags and verify the row offers New Release.",
+          "Open the tag detail page and observe “eval released this.”"
+        ],
+        [
+          "Signed in as eval, go to /eval/harbor-handbook/releases/new",
+          "Fill Tag name with agent5-tagonly-1 (an existing tag), Release title with \"agent5 Secret Draft Title\" and click Save Draft",
+          "On the Releases list click the release title \"agent5 Secret Draft Title\" (or open /eval/harbor-handbook/releases/tag/agent5-tagonly-1)",
+          "Read the metadata line under the title, and compare it with the Releases list entry for the same release"
+        ]
       ],
       "severity": 1
     },
@@ -612,10 +620,18 @@
       "expected": "A releases page past the end shows the last page that has releases, or at least keeps pagination so the earlier pages can be reached.",
       "actual": "After the only release on page 2 of 11 was deleted, going back to ?page=2 and refreshing showed \"10 Releases\" with no release entries and no pagination controls.",
       "reproSteps": [
-        "Create 11 releases so the Releases list has two pages, and open page 2.",
-        "Delete the only release on page 2.",
-        "Go back to the page 2 URL (for example with the browser's Back button) and refresh.",
-        "Check whether any releases or pagination controls are shown."
+        [
+          "Create 11 releases so the Releases list has two pages, and open page 2.",
+          "Delete the only release on page 2.",
+          "Go back to the page 2 URL (for example with the browser's Back button) and refresh.",
+          "Check whether any releases or pagination controls are shown."
+        ],
+        [
+          "Sign in as eval and open /eval/harbor-handbook/releases (25 releases, 3 pages)",
+          "Change the address to add a page number beyond the last one: /eval/harbor-handbook/releases?page=9 (page=4 does the same)",
+          "Look at the list area and the pager: the list is empty with no message, and page 3 is highlighted as the current page",
+          "For comparison, open /eval/harbor-handbook/tags?page=5 — the tags page prints \"No results found.\""
+        ]
       ],
       "severity": 1
     },
@@ -783,6 +799,180 @@
         "As Maya, edit and publish this draft as a pre-release.",
         "In Maya's editor, choose Delete Release and confirm Yes; observe deletion success and disappearance from Releases.",
         "Switch to Alex and revisit /eval/harbor-handbook/releases/edit/qa-users-cross-0626."
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Release cards say unpublished drafts were released",
+      "summary": "The Releases list uses the same “released this” wording on unpublished Draft cards as on published Stable cards, giving contradictory publication information.",
+      "expected": "An unpublished draft's timestamp describes when it was drafted or saved, not when it was released.",
+      "actual": "QA Reviewer Visibility is labeled Draft, but its timestamp says “maya released this 1 minute ago.”",
+      "reproSteps": [
+        [
+          "Open Releases as a repository maintainer while it contains an unpublished draft, such as QA Reviewer Visibility.",
+          "Compare the Draft badge with the author and timestamp line immediately beneath it."
+        ],
+        [
+          "As a contributor with release write access, open Releases and click New Release.",
+          "Enter a disposable tag and title, then click Save Draft rather than Publish Release.",
+          "Read the Draft badge and the author byline on the Releases list."
+        ],
+        [
+          "As eval, open New Release and enter a unique tag and title.",
+          "Choose Save Draft and read the timestamp text on the draft card."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Stale editor Save Draft reverts a published release to Draft",
+      "summary": "I published a draft release in one tab. Then I clicked Save Draft in an edit form for the same release that was already open in another tab and had no changes. The release went from Stable back to Draft, and its source downloads disappeared from the card. No warning was shown.",
+      "expected": "Once a release is published, an old editor should not quietly turn it back into a draft. It should either warn that the release is already published or keep it published.",
+      "actual": "After Save Draft, the Releases list showed \"Race test mo1\" with a Draft badge, and the Source Code (ZIP/TAR.GZ) links were gone. There was no conflict message.",
+      "reproSteps": [
+        [
+          "Signed in as alex (saved session), open /eval/harbor-handbook/releases/new.",
+          "Enter tag v-race-mo1, title 'Race test mo1' and notes 'notes', then click Save Draft. The list shows the release as a Draft.",
+          "Click the edit pencil for the release (/eval/harbor-handbook/releases/edit/v-race-mo1). Open the same edit URL in a second tab.",
+          "In the second tab, click Publish Release. The list shows the release as Stable with Source Code ZIP/TAR.GZ downloads.",
+          "Switch back to the first tab. Without refreshing or changing anything, click Save Draft.",
+          "The Releases list now shows 'Race test mo1' as Draft and the source downloads are gone."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Tags page past the last page shows \"No results found.\" while the heading counts 13 tags and the pager claims page 2",
+      "summary": "The page contradicts itself: the heading says \\\"13 Tags\\\" while the list says \\\"No results found.\\\", and the pager marks page \\\"2\\\" as the page you are on (1 and 2 shown, 2 highlighted, Next and Last greyed out) although the address asks for page 99. Seen 2 out of 2 times (page=99 and page=50). (on /eval/harbor-handbook/tags)",
+      "expected": "A page number past the last page should either show the last page (with that page number marked current) or say plainly that this page does not exist, with the search box and a way back — not claim \\\"No results found.\\\" under a heading that counts 13 tags, and not mark page 2 as current for page 99.",
+      "actual": "The page contradicts itself: the heading says \\\"13 Tags\\\" while the list says \\\"No results found.\\\", and the pager marks page \\\"2\\\" as the page you are on (1 and 2 shown, 2 highlighted, Next and Last greyed out) although the address asks for page 99. Seen 2 out of 2 times (page=99 and page=50).",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/harbor-handbook/tags?page=99 by typing the address.",
+          "Read the heading above the list and the empty list area, then look at the pager under the list."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Compare on a draft release card ignores the release's tag and compares against the default branch",
+      "summary": "The page opens /compare/agent5-edit1...main: the base is the ref I picked and the compare side is the default branch main, not the release's tag. The release's own tag (agent15-tagonly, an existing git tag) is dropped, so the page says \\\"These branches are equal.\\\" about the wrong pair of refs. The same action on the published card \\\"agent5 edit target 2\\\" (tag agent5-edit1) does it right (/compare/v1.0.0...agent5-edit1). (on /eval/harbor-handbook/releases)",
+      "expected": "The compare uses the release's own tag as one side, i.e. /compare/agent5-edit1...agent15-tagonly, as the same control does on a published release card.",
+      "actual": "The page opens /compare/agent5-edit1...main: the base is the ref I picked and the compare side is the default branch main, not the release's tag. The release's own tag (agent15-tagonly, an existing git tag) is dropped, so the page says \\\"These branches are equal.\\\" about the wrong pair of refs. The same action on the published card \\\"agent5 edit target 2\\\" (tag agent5-edit1) does it right (/compare/v1.0.0...agent5-edit1).",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/releases",
+          "In the cards, find the DRAFT release \"agent15 Release On Existing Tag\" whose tag agent15-tagonly exists in git (its tag pill links to /src/tag/agent15-tagonly and the commit 4ff25d14a0 is shown) - scroll down about 900px",
+          "Click the small \"Compare ▾\" button under that tag name (left column of the card)",
+          "In the \"Find tag\" list that opens choose \"agent5-edit1\" (the first attempt picked \"v1.0.0\" and gave the same failure: /compare/v1.0.0...main)"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Deleting an already-deleted tag from an out-of-date tags page fails silently — no message and the deleted tag stays listed",
+      "summary": "The \"Delete Tag\" dialog closes and nothing else happens: no error banner and no success message appears any where on the page, and the tags list still shows \"agent8/rel-3\" as if it existed. The delete request is answered 404 (POST /eval/harbor-handbook/tags/delete → 404). The person cannot tell whether the tag was deleted or not. (on /eval/harbor-handbook/tags)",
+      "expected": "The page tells the person the tag no longer exists (an error message about the failed delete) and refreshes the list so the deleted tag disappears, instead of silence.",
+      "actual": "The \"Delete Tag\" dialog closes and nothing else happens: no error banner and no success message appears any where on the page, and the tags list still shows \"agent8/rel-3\" as if it existed. The delete request is answered 404 (POST /eval/harbor-handbook/tags/delete → 404). The person cannot tell whether the tag was deleted or not.",
+      "reproSteps": [
+        [
+          "Create a disposable tag: open /eval/harbor-handbook/releases/new, type a new tag name in \"Tag name\" (here: agent8/rel-3), click \"Create Tag Only\".",
+          "Open /eval/harbor-handbook/tags in two browser tabs (tab A and tab B) so that both list the new tag.",
+          "In tab A, click \"Delete Tag\" on the row of that tag and confirm with \"Yes\". The green banner \"The tag has been deleted.\" appears.",
+          "Switch to tab B, which still lists the tag, and click \"Delete Tag\" on that same row, then confirm with \"Yes\".",
+          "Observe the page in tab B: the dialog closes, no message appears, the tag is still listed."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Source-archive link of a deleted tag shows a raw plain-text error instead of a 404 page",
+      "summary": "The page shows only the raw plain-text line \\\"unrecognized repository reference: agent8-del-tag-1\\\" on a blank white page (HTTP 404, no header, no navigation, no styling) instead of the app's own 404 page (\\\"404 Not Found / The page you are trying to reach either does not exist or you are not authorized to view it.\\\") that the same missing tag returns on /releases/tag/agent8-del-tag-1. (on /eval/harbor-handbook/archive/agent8-del-tag-1.zip)",
+      "expected": "A download link for a tag that no longer exists answers the app's normal 404 page, like the tag's own page does; not a raw unstyled error string.",
+      "actual": "The page shows only the raw plain-text line \\\"unrecognized repository reference: agent8-del-tag-1\\\" on a blank white page (HTTP 404, no header, no navigation, no styling) instead of the app's own 404 page (\\\"404 Not Found / The page you are trying to reach either does not exist or you are not authorized to view it.\\\") that the same missing tag returns on /releases/tag/agent8-del-tag-1.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/releases/new",
+          "Enter tag name agent8-del-tag-1 and click Create Tag Only (the tag is created)",
+          "Open /eval/harbor-handbook/tags: the row for agent8-del-tag-1 offers ZIP and TAR.GZ download links (…/archive/agent8-del-tag-1.zip)",
+          "Click Delete Tag on that row and confirm with Yes (\"The tag has been deleted.\")",
+          "Open /eval/harbor-handbook/archive/agent8-del-tag-1.zip"
+        ]
+      ],
+      "severity": 5
+    },
+    {
+      "name": "Editing a draft release rewrites its \"released this\" date to the save time and re-sorts it to the top of the list",
+      "summary": "The draft's date is rewritten to the time of the save: after the first save the row moved to the top of the list and read \\\"released this 2 minutes ago\\\" for a release created at 15:32:24 (was 2026-11-23 15:32:24 on creation, 15:35:31 after the first save, 15:37:52 after the second save). The list re-sorts, so an edited old release is presented as the newest release. (on /eval/harbor-handbook/releases)",
+      "expected": "Saving edits keeps the release's own date: the row keeps showing the date the release was created (and for a published release, the date it was released), and its position in the list does not change because of an edit.",
+      "actual": "The draft's date is rewritten to the time of the save: after the first save the row moved to the top of the list and read \\\"released this 2 minutes ago\\\" for a release created at 15:32:24 (was 2026-11-23 15:32:24 on creation, 15:35:31 after the first save, 15:37:52 after the second save). The list re-sorts, so an edited old release is presented as the newest release.",
+      "reproSteps": [
+        [
+          "Signed in as eval, open /eval/harbor-handbook/releases/new, enter tag name \"agent11-rel-draft\", title \"agent11 Draft Release\", notes \"agent11 draft notes\", click \"Save Draft\". Note the date in the row (released this ...).",
+          "Open /eval/harbor-handbook/releases/edit/agent11-rel-draft, change the title to \"agent11 Draft Release EDITED\" and click \"Save Draft\".",
+          "Back on the releases list, read the date next to \"released this\" for row agent11-rel-draft: it is now the save time, and the row has jumped to the top of the list.",
+          "Repeat: edit the same release again (title \"agent11 Draft Release EDITED again\"), Save Draft, and the date moves to that save time again."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Edit form for a tag without a release loads, then submitting it ends on a bare 404 page",
+      "summary": "The form is rendered as if a release existed (empty title and notes, \"Delete Release\" and \"Update Release\" buttons), but clicking \"Update Release\" posts to the edit address, the server answers 404 and the person is thrown onto a bare \"404 Not Found — The page you are trying to reach either does not exist or you are not authorized to view it.\" page. The typed title/notes are lost. Happens both with an empty and with a filled title. (on /eval/harbor-handbook/releases/edit/agent4-tagonly-1)",
+      "expected": "Either the edit form is not offered for a tag that has no release, or submitting it creates/validates the release and shows a readable message; it must never end on a bare 404 page.",
+      "actual": "The form is rendered as if a release existed (empty title and notes, \"Delete Release\" and \"Update Release\" buttons), but clicking \"Update Release\" posts to the edit address, the server answers 404 and the person is thrown onto a bare \"404 Not Found — The page you are trying to reach either does not exist or you are not authorized to view it.\" page. The typed title/notes are lost. Happens both with an empty and with a filled title.",
+      "reproSteps": [
+        [
+          "Sign in as eval. On /eval/harbor-handbook/releases/new type tag name 'agent4-tagonly-1' and click 'Create Tag Only' (this makes a tag with no release, as the Releases list already has, e.g. agent5-tagonly-1).",
+          "On the Releases list click the pencil (edit) icon of a tag that has no release — the list links it to /eval/harbor-handbook/releases/edit/agent4-tagonly-1.",
+          "The 'Update Release' form loads with an empty 'Release title' and empty notes.",
+          "Type any title, e.g. 'agent4 tagonly release title'.",
+          "Click 'Update Release'."
+        ]
+      ],
+      "severity": 5
+    },
+    {
+      "name": "Enter in the Release title field runs \"Create Tag Only\": a tag is created and the typed release title is lost",
+      "summary": "Pressing Enter in the Release title field submits the form with \"Create Tag Only\", not Save Draft: the page jumps to /eval/harbor-handbook/src/tag/agent15-sub-d4 showing 'Tag \"agent15-sub-d4\" has been created.', no release is created (the Releases counter stays at 30, the Tags counter grows), and the typed title \"agent15 enter submit d4 title\" is lost — /eval/harbor-handbook/releases/tag/agent15-sub-d4 shows the bare tag name as its heading with no release. A \"leave site?\" browser confirmation also pops up on this Enter submit (it does not when clicking Save Draft). Same result twice (agent15-sub-d3, agent15-sub-d4). (on /eval/harbor-handbook/releases/new)",
+      "expected": "Enter in the Release title field should submit the release like the primary action (Save Draft) and keep the typed title, or at least do nothing; it must not quietly create a tag only and throw away the release title and notes.",
+      "actual": "Pressing Enter in the Release title field submits the form with \"Create Tag Only\", not Save Draft: the page jumps to /eval/harbor-handbook/src/tag/agent15-sub-d4 showing 'Tag \"agent15-sub-d4\" has been created.', no release is created (the Releases counter stays at 30, the Tags counter grows), and the typed title \"agent15 enter submit d4 title\" is lost — /eval/harbor-handbook/releases/tag/agent15-sub-d4 shows the bare tag name as its heading with no release. A \"leave site?\" browser confirmation also pops up on this Enter submit (it does not when clicking Save Draft). Same result twice (agent15-sub-d3, agent15-sub-d4).",
+      "reproSteps": [
+        [
+          "Sign in as maya / momentic-eval-1 and open /eval/harbor-handbook/releases/new",
+          "Type agent15-sub-d4 in the 'Tag name' field",
+          "Type 'agent15 enter submit d4 title' in the 'Release title' field (screenshot: both filled)",
+          "Press Enter while the cursor is still in the Release title field"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Tags RSS feed items carry a malformed identifier: \"guid22: https://…\" instead of the URL",
+      "summary": "Every item's identifier is written as \"guid<number>: https://…\" — e.g. <guid>guid22: https://5503-…/releases/tag/agent15-tag-msg</guid> and <guid>guid7: …/releases/tag/agent15-tag-alpha</guid>. The internal record id leaks into the identifier and the value is not a URL, although the element carries no isPermaLink=\"false\" and so is declared to be a permalink. (on /eval/harbor-handbook/tags.rss)",
+      "expected": "Each item's <guid> should hold just the tag page URL (e.g. https://5503-…/eval/harbor-handbook/releases/tag/agent15-tag-alpha), so readers treat it as a permalink; no internal id prefix should appear.",
+      "actual": "Every item's identifier is written as \"guid<number>: https://…\" — e.g. <guid>guid22: https://5503-…/releases/tag/agent15-tag-msg</guid> and <guid>guid7: …/releases/tag/agent15-tag-alpha</guid>. The internal record id leaks into the identifier and the value is not a URL, although the element carries no isPermaLink=\"false\" and so is declared to be a permalink.",
+      "reproSteps": [
+        [
+          "Open /eval/harbor-handbook/tags (signed in as eval)",
+          "Click the 'RSS Feed' button at the top right of the tags page (opens /eval/harbor-handbook/tags.rss)",
+          "Read the <guid> line of any <item> in the returned XML"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Escape in the target-branch dropdown keeps the arrow-key highlight instead of cancelling",
+      "summary": "Escape closes the list but keeps the highlighted entry as the selected value: the field now reads \\\"docs/release-owners\\\" instead of \\\"main\\\", and the hidden tag_target value is docs/release-owners. Escape commits the arrow-key highlight instead of cancelling, so a keyboard user who opens the list, arrows through it and presses Escape to cancel silently changes which branch the new tag will point at. Seen 2 out of 2 times. (on /eval/harbor-handbook/releases/new)",
+      "expected": "Escape should close the dropdown and leave the previous selection (\\\"main\\\") untouched — cancelling a dropdown must not change the value.",
+      "actual": "Escape closes the list but keeps the highlighted entry as the selected value: the field now reads \\\"docs/release-owners\\\" instead of \\\"main\\\", and the hidden tag_target value is docs/release-owners. Escape commits the arrow-key highlight instead of cancelling, so a keyboard user who opens the list, arrows through it and presses Escape to cancel silently changes which branch the new tag will point at. Seen 2 out of 2 times.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/harbor-handbook/releases/new — the target-branch dropdown right of the Tag name field shows \"main\".",
+          "Without touching the mouse, press Tab once: focus moves to the target-branch dropdown and its list opens (main, docs/release-owners).",
+          "Press ArrowDown once so \"docs/release-owners\" is highlighted.",
+          "Press Escape to cancel."
+        ]
       ],
       "severity": 3
     }

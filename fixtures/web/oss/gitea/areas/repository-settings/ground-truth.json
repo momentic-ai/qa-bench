@@ -705,6 +705,129 @@
         "Open /eval/agent3-settings and look at the Description block in the right sidebar, and at the browser tab title."
       ],
       "severity": 3
+    },
+    {
+      "name": "A long branch protection pattern overflows the Branch Protection card at phone width",
+      "summary": "At a phone-sized window (390×844) the rule with the long pattern is drawn with its pattern badge running past the right edge of the Branch Protection panel and off the screen, so the end of the pattern cannot be read; the 'Edit'/'Delete Rule' buttons are pushed down and the row no longer fits its card. At 1280px the same badge stays inside the card. (A static layout problem: it is there whenever a long pattern is listed.) (on /eval/agent5-branchtest/settings/branches)",
+      "expected": "The long pattern is wrapped or truncated with an ellipsis inside the Branch Protection card, at any window width, so the row and its buttons stay inside the panel.",
+      "actual": "At a phone-sized window (390×844) the rule with the long pattern is drawn with its pattern badge running past the right edge of the Branch Protection panel and off the screen, so the end of the pattern cannot be read; the 'Edit'/'Delete Rule' buttons are pushed down and the row no longer fits its card. At 1280px the same badge stays inside the card. (A static layout problem: it is there whenever a long pattern is listed.)",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/agent5-branchtest/settings/branches.",
+          "Click 'Add New Rule', type the long pattern 'agent5-verylongpattern-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-*' in 'Protected Branch Name Pattern' and click 'Save Rule'.",
+          "Set the browser window to a phone size (390 × 844) and scroll down to the 'Branch Protection' panel."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Saving a stale branch-protection edit resurrects a rule deleted in another tab and says it \"has been updated\"",
+      "summary": "The stale tab accepted the save, showed \"Branch protection for rule \"dev2\" has been updated.\" and the rule \"dev2\" is back in the Branch Protection list — the deleted rule was silently re-created (same for a rule named \"dev\" in a first attempt). No message about the rule having been deleted. (on /eval/agent9-secret/settings/branches/edit?rule_name=dev2)",
+      "expected": "The save is refused with a message that the rule no longer exists (the app should notice the stale form), and no protected-branch rule is created again.",
+      "actual": "The stale tab accepted the save, showed \"Branch protection for rule \"dev2\" has been updated.\" and the rule \"dev2\" is back in the Branch Protection list — the deleted rule was silently re-created (same for a rule named \"dev\" in a first attempt). No message about the rule having been deleted.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/agent9-secret/settings/branches",
+          "Click 'Add New Rule', type dev2 in 'Protected Branch Name Pattern', click 'Save Rule'",
+          "Open the rule's edit form in a second browser tab: /eval/agent9-secret/settings/branches/edit?rule_name=dev2",
+          "Back in the first tab click 'Delete Rule' next to dev2 and answer 'Yes' in the 'Delete Branch Protection' dialog - the list now says 'Branch protection for rule \"dev2\" has been removed.'",
+          "In the second (stale) tab click 'Save Rule'",
+          "Look at the Branch Protection list"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Anonymous Read still requires signing in",
+      "summary": "After saving Code as Anonymous Read on a public repository, signed-out visitors see a Sign In form instead of being allowed to access the Code unit.",
+      "expected": "Anonymous Read allows users who are not logged in to access the Code unit with read permission, as described on Public Access settings.",
+      "actual": "Navigating to the repository URL while signed out displays only the Sign In page with no repository content.",
+      "reproSteps": [
+        [
+          "As eval create an initialized private disposable repository.",
+          "In Repository settings use Make Public and confirm Yes.",
+          "Open Public Access, select Code Anonymous Read, Update Settings and refresh to verify the selection persists.",
+          "Open the repository URL signed out."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Anonymous Read on Wiki for a private repository does not let signed-out visitors view the Wiki",
+      "summary": "On the private repository eval/mo-direct-access-qa, I set Wiki to Anonymous Read under Settings > Public Access and left Code at Not set. The setting was still there after a reload, and the repo header showed a \"Public Access\" badge. But a signed-out visit to /eval/mo-direct-access-qa/wiki redirected to /user/login instead of showing the Wiki.",
+      "expected": "The settings page says \"Anonymous Read: users who are not logged in can access the unit with read permission.\" So a signed-out visitor should be able to read the repository Wiki.",
+      "actual": "Signing out and visiting /eval/mo-direct-access-qa/wiki redirects to /user/login and shows the Sign In form. The Wiki content is not shown.",
+      "reproSteps": [
+        [
+          "Use the saved session for the eval account, which owns the private repository eval/mo-direct-access-qa. The repo has Wiki pages.",
+          "Open /eval/mo-direct-access-qa/settings/public_access.",
+          "Leave Code at Not set. In the Wiki row, select Anonymous Read. Click Update Settings.",
+          "Reload the page. Wiki still shows Anonymous Read, and the repo header shows a 'Public Access' badge.",
+          "Sign out by loading an empty session state.",
+          "Open /eval/mo-direct-access-qa/wiki. You are redirected to /user/login and see the Sign In form instead of the Wiki."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Same tag pattern can be protected twice, creating two identical rows",
+      "summary": "A second identical rule is created and the success banner \"The repository settings have been updated.\" appears; the table then lists two identical rows \"agent10-v* — No One\" with identical Edit/Remove buttons, and both persist after a reload. Removing one of them still leaves the other rule protecting the same tags, so the owner cannot tell which row protects what. (on /eval/harbor-handbook/settings/tags)",
+      "expected": "The duplicate pattern is refused with an error next to the field (as an invalid pattern is), and only one protection rule per pattern exists.",
+      "actual": "A second identical rule is created and the success banner \"The repository settings have been updated.\" appears; the table then lists two identical rows \"agent10-v* — No One\" with identical Edit/Remove buttons, and both persist after a reload. Removing one of them still leaves the other rule protecting the same tags, so the owner cannot tell which row protects what.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/harbor-handbook/settings/tags",
+          "In the 'Tag Pattern' field type agent10-v* and click 'Protect Tag' → one row appears in the Tag Pattern table",
+          "Type the same pattern agent10-v* in the 'Tag Pattern' field again and click 'Protect Tag'",
+          "Read the banner and the Tag Pattern table, then reload the page"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "A long tag pattern widens the table past the window and cuts off the row's Allowed/Edit/Remove controls",
+      "summary": "The rule is created and the long pattern is printed on one unwrapped line, so the table grows to ~1494 px inside the 1280 px window: the page gains a horizontal scrollbar (document scrollWidth 1502 vs 1280) and the Allowed value plus the Edit and Remove buttons of the other rows are pushed off the right edge — the long row's own Allowed/Edit/Remove controls cannot be seen without scrolling sideways. (on /eval/harbor-handbook/settings/tags)",
+      "expected": "The pattern is either refused for length or wraps inside the Tag Pattern cell, so the table keeps the page width and every row's Allowed value and Edit/Remove buttons stay visible.",
+      "actual": "The rule is created and the long pattern is printed on one unwrapped line, so the table grows to ~1494 px inside the 1280 px window: the page gains a horizontal scrollbar (document scrollWidth 1502 vs 1280) and the Allowed value plus the Edit and Remove buttons of the other rows are pushed off the right edge — the long row's own Allowed/Edit/Remove controls cannot be seen without scrolling sideways.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/harbor-handbook/settings/tags",
+          "In the 'Tag Pattern' field paste a long pattern: agent10- followed by about 200 'a' characters and then *",
+          "Click 'Protect Tag'",
+          "Scroll down to the Tag Pattern table and look at the page width and the row"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Escape does not close the \"Delete Branch Protection\" confirm dialog (other Danger Zone dialogs do)",
+      "summary": "The \\\"Delete Branch Protection\\\" dialog stays open after Escape (pressed twice); the only way out is clicking \\\"No\\\". Focus moves to \\\"No\\\" and then \\\"Yes\\\" with Tab, and no console error is logged. (on /eval/harbor-handbook/settings/branches)",
+      "expected": "Escape closes the confirm dialog and nothing is deleted, the way Escape closes the other confirmation dialogs in the same settings area (e.g. \\\"Delete This Repository\\\" and \\\"Archive This Repo\\\" on /eval/harbor-handbook/settings, and the \\\"Visibility\\\" dialog).",
+      "actual": "The \\\"Delete Branch Protection\\\" dialog stays open after Escape (pressed twice); the only way out is clicking \\\"No\\\". Focus moves to \\\"No\\\" and then \\\"Yes\\\" with Tab, and no console error is logged.",
+      "reproSteps": [
+        [
+          "Open /eval/harbor-handbook/settings/branches while signed in as eval.",
+          "If no branch protection rule is listed, click \"Add New Rule\", type pattern agent15-eval-* in \"Protected Branch Name Pattern\" and click \"Save Rule\".",
+          "Click \"Delete Rule\" next to the rule to open the \"Delete Branch Protection\" dialog.",
+          "Press the Escape key once, then a second time."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Collaborator user search treats _ and % as wildcards and suggests every user",
+      "summary": "Typing \\\"__\\\" (and \\\"%%\\\") lists all three matching-anything users, alex, eval and maya, as if the search term matched them. The underline/percent signs are treated as SQL wildcards, so the search does not filter at all, while a genuine term like \\\"ale\\\" correctly shows only alex. (on /eval/harbor-handbook/settings/collaboration)",
+      "expected": "No user is suggested, because no username or full name contains \\\"__\\\" (or \\\"%%\\\"); the list should stay empty, as it does for other non-matching input such as '' .",
+      "actual": "Typing \\\"__\\\" (and \\\"%%\\\") lists all three matching-anything users, alex, eval and maya, as if the search term matched them. The underline/percent signs are treated as SQL wildcards, so the search does not filter at all, while a genuine term like \\\"ale\\\" correctly shows only alex.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /eval/harbor-handbook/settings/collaboration.",
+          "Click the \"Search users...\" box and type \"__\" (two underscores).",
+          "Watch the suggestion list that opens under the box.",
+          "Repeat with \"%%\" (two percent signs) in the same box."
+        ]
+      ],
+      "severity": 3
     }
   ]
 }

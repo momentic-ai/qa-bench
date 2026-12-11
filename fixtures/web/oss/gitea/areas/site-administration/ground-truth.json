@@ -400,9 +400,17 @@
       "expected": "Each queue value is visually paired with its label, or the summary keeps its column headings aligned with the values in a scrollable table.",
       "actual": "The labels Name through Number in Queue are stacked above the values, leaving the numeric values 0, 0, 1 and 0 without adjacent labels.",
       "reproSteps": [
-        "At 390 CSS pixels, sign in as a site administrator and open Monitoring → Queues.",
-        "Scroll the list horizontally and open Review / Add Workers for repo-archive.",
-        "Scroll to the queue summary above Pool Settings."
+        [
+          "At 390 CSS pixels, sign in as a site administrator and open Monitoring → Queues.",
+          "Scroll the list horizontally and open Review / Add Workers for repo-archive.",
+          "Scroll to the queue summary above Pool Settings."
+        ],
+        [
+          "Sign in as eval / momentic-eval-1 and set the browser window to 320x480 CSS pixels.",
+          "Open /-/admin/monitor/queue/1 (Queue: notification-service).",
+          "Scroll down to the panel titled \"Queue: notification-service\" and look at its table.",
+          "Try to scroll the table sideways (trackpad/mouse wheel horizontally over the table) to bring the columns back."
+        ]
       ],
       "severity": 3
     },
@@ -469,6 +477,77 @@
         "Delete that same row again and confirm Yes."
       ],
       "severity": 3
+    },
+    {
+      "name": "Empty \"Max Number of workers\" submit shows \"Settings Updated\" but saves nothing",
+      "summary": "The green \\\"Settings Updated\\\" banner appears exactly as for a real change, but \\\"Max Number of Workers\\\" in the table and the \\\"Currently N\\\" hint still show the old value (2) - nothing was saved and nothing says the field was ignored. (on /-/admin/monitor/queue/9)",
+      "expected": "Either the empty field is refused with a message (as the same form refuses text with \\\"Max number of workers must be a number\\\") or no success banner is shown when nothing changed.",
+      "actual": "The green \\\"Settings Updated\\\" banner appears exactly as for a real change, but \\\"Max Number of Workers\\\" in the table and the \\\"Currently N\\\" hint still show the old value (2) - nothing was saved and nothing says the field was ignored.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /-/admin/monitor/queue",
+          "Click \"Review / Add Workers\" of the mirror row to open /-/admin/monitor/queue/9",
+          "Type 2 into the \"Max Number of workers\" field and click \"Update Settings\" (the table then shows Max Number of Workers 2)",
+          "Clear the same field so it is completely empty and click \"Update Settings\""
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "A nonexistent admin user address silently shows the user list instead of the site's Not Found page",
+      "summary": "The address is silently redirected to /-/admin/users and the whole user list is shown, with no error, no message and no sign that the account does not exist. Same for /-/admin/users/999/edit (lands on the list instead of the edit form) and /-/admin/users/abc/edit. Other unknown admin addresses do show the site's own error page (/-/admin/doesnotexist → \\\"404 Not Found — The page you are trying to reach either does not exist or you are not authorized to view it.\\\"), so the same class of address is handled two different ways. Seen 3 times out of 3 tries. (on /-/admin/users/999)",
+      "expected": "The site's \\\"404 Not Found\\\" page (as /-/admin/doesnotexist gives), or a message saying the user does not exist, so the person knows the account is gone rather than landing on an unrelated list.",
+      "actual": "The address is silently redirected to /-/admin/users and the whole user list is shown, with no error, no message and no sign that the account does not exist. Same for /-/admin/users/999/edit (lands on the list instead of the edit form) and /-/admin/users/abc/edit. Other unknown admin addresses do show the site's own error page (/-/admin/doesnotexist → \\\"404 Not Found — The page you are trying to reach either does not exist or you are not authorized to view it.\\\"), so the same class of address is handled two different ways. Seen 3 times out of 3 tries.",
+      "reproSteps": [
+        [
+          "Sign in as eval and open /-/admin/users once so the list loads normally.",
+          "Navigate to the address /-/admin/users/999 (a user id that does not exist).",
+          "Look at the page and the address after the page loads; repeat with /-/admin/users/999/edit and /-/admin/users/abc/edit."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Organization update sorting marks the Created column",
+      "summary": "Choosing either update-time sort option places a sort arrow next to Created, making the table look like it is sorted by creation date instead of last update.",
+      "expected": "The active sort indicator identifies last-update order rather than marking Created as the sort column.",
+      "actual": "Recently updated displays an up arrow beside Created; Least recently updated displays a down arrow beside Created.",
+      "reproSteps": [
+        [
+          "Open Site Administration → Organizations as a site administrator. Use New Organization to create two test organizations if the inventory is empty.",
+          "Open Sort and select Least recently updated. Look at the Created column heading.",
+          "Open Sort and select Recently updated. Look at the same heading again."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "A queue address that does not exist shows a completely blank page instead of a 404 message",
+      "summary": "The browser receives a 404 and renders a completely blank white page: no title, no Gitea navigation or admin menu, no error text and no link back. Identical after a reload (two 404 responses, both blank). (on /-/admin/monitor/queue/14)",
+      "expected": "A not-found page: a message such as 'Page Not Found' with a way back (e.g. to the Queues list), inside the normal page layout.",
+      "actual": "The browser receives a 404 and renders a completely blank white page: no title, no Gitea navigation or admin menu, no error text and no link back. Identical after a reload (two 404 responses, both blank).",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /-/admin/monitor/queue (the list holds 13 queues, numbered 1 to 13)",
+          "Enter the address of a queue that does not exist: /-/admin/monitor/queue/14",
+          "The page loads blank; reload it and it is blank again"
+        ]
+      ],
+      "severity": 5
+    },
+    {
+      "name": "Admin sidebar collapses the Monitoring section and loses the current-page mark on queue detail pages",
+      "summary": "On every queue detail page the 'Monitoring' section in the Admin Settings sidebar is collapsed (no Stats / Cron Tasks / Queues / Trace visible) and no entry is marked as current, so the page the administrator is on is not shown in the menu. On /-/admin/monitor/queue the same menu is expanded and 'Queues' is marked as the current item. Seen on /-/admin/monitor/queue/1, /2, /3, /5 and /9. (on /-/admin/monitor/queue/9)",
+      "expected": "Like on the Queues list page, the sidebar keeps 'Monitoring' expanded and marks 'Queues' as the current page while an individual queue page is open.",
+      "actual": "On every queue detail page the 'Monitoring' section in the Admin Settings sidebar is collapsed (no Stats / Cron Tasks / Queues / Trace visible) and no entry is marked as current, so the page the administrator is on is not shown in the menu. On /-/admin/monitor/queue the same menu is expanded and 'Queues' is marked as the current item. Seen on /-/admin/monitor/queue/1, /2, /3, /5 and /9.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /-/admin/monitor/queue: the Admin Settings sidebar has 'Monitoring' expanded with Stats, Cron Tasks, Queues, Trace, and 'Queues' is marked as the current item",
+          "Open any queue detail page, e.g. /-/admin/monitor/queue/9 (mirror) by its address or through 'Review / Add Workers'",
+          "Look at the Admin Settings sidebar: 'Monitoring' is collapsed (a '>' chevron) and none of its entries is marked as current"
+        ]
+      ],
+      "severity": 1
     }
   ]
 }

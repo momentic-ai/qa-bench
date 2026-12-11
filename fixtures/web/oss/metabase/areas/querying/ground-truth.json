@@ -1968,6 +1968,177 @@
         "Observe preview: Oct 27, 3:00 PM – Oct 28, 2026, 2:59 PM (on observed application date/time).",
         "Apply and Visualize. Inspect Created At values such as order1490 at October28 7:20PM and order6570 at6:56PM."
       ]
+    },
+    {
+      "name": "Drill-through \"Filter by this value\" (=) on a summarized value returns \"No results!\"",
+      "summary": "A filter pill \"Sum of Total is equal to 1265.7162964063327\" is added and the result becomes \"No results!\" (Showing 0 rows). The row that was clicked disappears. The same happens for March 2026: filter \"Sum of Total is equal to 14115.657943115426\" → No results, 0 rows. Only some values work (April 2025, \"equal to 52.75594257942132\", returns its 1 row), so the filter matches on the raw float instead of the value shown/returned by the aggregate. (on /question (notebook question, result table))",
+      "expected": "The query is filtered to rows where Sum of Total equals the clicked value, so the clicked row (May 2025 = 1,265.72) is still shown — 1 row, as happens for the April 2025 row (52.76).",
+      "actual": "A filter pill \"Sum of Total is equal to 1265.7162964063327\" is added and the result becomes \"No results!\" (Showing 0 rows). The row that was clicked disappears. The same happens for March 2026: filter \"Sum of Total is equal to 14115.657943115426\" → No results, 0 rows. Only some values work (April 2025, \"equal to 52.75594257942132\", returns its 1 row), so the filter matches on the raw float instead of the value shown/returned by the aggregate.",
+      "reproSteps": [
+        [
+          "Sign in and open /question/notebook",
+          "Pick Sample Database → Orders, Summarize: Sum of Total grouped by Created At: Month, click Visualize",
+          "Switch to the table view (data icon next to the chart icon at the bottom)",
+          "Click the Sum of Total value cell of the May 2025 row (1,265.72) — the drill-through menu opens",
+          "In 'Filter by this value' click '='",
+          "Repeat with the March 2026 row (14,115.66)"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Second statement in a native SQL query is silently ignored with no message",
+      "summary": "The result shows only the value of the first statement (a scalar \"1\", status 'Showing 1 row') and nothing indicates that the second statement was not run. No error, no warning, no note: a person who pastes a two-statement script is given the first result as if it were the whole answer. (on /question (native SQL editor))",
+      "expected": "Either the second statement is executed (two result sets) or the app tells the person that only the first statement was run / that multiple statements are not supported.",
+      "actual": "The result shows only the value of the first statement (a scalar \"1\", status 'Showing 1 row') and nothing indicates that the second statement was not run. No error, no warning, no note: a person who pastes a two-statement script is given the first result as if it were the whole answer.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai, click New → SQL query (Sample Database is preselected).",
+          "In the SQL editor type exactly: SELECT 1; SELECT 2;",
+          "Press Ctrl+Enter (or click the round Run button)."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "SQL error box shows Metabase's internal query header (userID, queryHash) to the user",
+      "summary": "The error panel shows the raw database text including the internal header Metabase prepends to native queries: 'Syntax error in SQL statement \"-- Metabase:: userID: 1 queryType: native queryHash: 6ff0fec3ca35952e7b6f7e9b92c0c402648ac4aa112dd38bbb2d4314867c6eb7\\u0000aSELECT id, total FROM orders WHERE id = {{my min}}[*]\" [42000-214]'. The person sees an internal tracking comment, an internal hash and their numeric user ID instead of a readable message about the unrecognised variable. (on /question (native SQL editor))",
+      "expected": "A human-readable error (for example that \"{{my min}}\" is not a valid variable name / that the variable must be defined), without the internal '-- Metabase:: userID ... queryHash ...' line and without the raw internal hash in the UI.",
+      "actual": "The error panel shows the raw database text including the internal header Metabase prepends to native queries: 'Syntax error in SQL statement \"-- Metabase:: userID: 1 queryType: native queryHash: 6ff0fec3ca35952e7b6f7e9b92c0c402648ac4aa112dd38bbb2d4314867c6eb7\\u0000aSELECT id, total FROM orders WHERE id = {{my min}}[*]\" [42000-214]'. The person sees an internal tracking comment, an internal hash and their numeric user ID instead of a readable message about the unrecognised variable.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai, click New → SQL query.",
+          "In the SQL editor type: SELECT id, total FROM orders WHERE id = {{my min}} (a variable name containing a space).",
+          "Press Ctrl+Enter and read the error box."
+        ]
+      ],
+      "severity": 5
+    },
+    {
+      "name": "A custom column may be named exactly like an existing table column, so the results table and the column pickers show two identical \"Total\" columns",
+      "summary": "The name 'Total' is accepted silently and the column picker (and the results table) list two columns with the identical label 'Total' — the Orders.Total column and the computed [Quantity] * 2 — with nothing in the label, the icon, or a warning to say which is which. Picking one for a filter, sort or summarize can silently use the other column. (on /question/notebook)",
+      "expected": "A custom column that would collide with an existing column name should be refused or renamed (as happens between two custom columns, where 'agent4-net' becomes 'agent4-net (1)'), so that every column in the result and in the filter/sort/summarize pickers can be told apart.",
+      "actual": "The name 'Total' is accepted silently and the column picker (and the results table) list two columns with the identical label 'Total' — the Orders.Total column and the computed [Quantity] * 2 — with nothing in the label, the icon, or a warning to say which is which. Picking one for a filter, sort or summarize can silently use the other column.",
+      "reproSteps": [
+        [
+          "Sign in with eval@momentic.ai / momentic-eval-1 and open /question/notebook",
+          "In 'Search for tables and more…' choose Sample Database → Orders",
+          "Click the 'Custom column' (+) icon under the Data step, type the expression [Quantity] * 2 and give it the name Total, then click Done (no warning is shown, although Total is already a column of Orders)",
+          "Click the 'Filter' button of the Data step to open the column picker and read the Orders list: 'Total' appears once among the base columns",
+          "Scroll the same list to the bottom (after 'Combined ID, User ID'): a second entry, also labelled 'Total', is the custom column",
+          "Compare with a duplicate among custom columns: naming a second custom column 'agent4-net' is automatically changed to 'agent4-net (1)'"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Phone size: the visualization button in the results footer is an empty grey box with no label or icon",
+      "summary": "At phone width the bottom-left control next to the gear icon is a blank light-grey rounded box: neither the \"Visualization\" label nor a visualization icon is visible, while at desktop width the same control reads \"Visualization\". The only visualization switch available is the small chart icon in the middle of the footer bar. (on /question (native SQL editor results footer))",
+      "expected": "The visualization-type button in the results footer keeps a visible label or icon at phone width, so a person can tell what it is.",
+      "actual": "At phone width the bottom-left control next to the gear icon is a blank light-grey rounded box: neither the \"Visualization\" label nor a visualization icon is visible, while at desktop width the same control reads \"Visualization\". The only visualization switch available is the small chart icon in the middle of the footer bar.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai / momentic-eval-1",
+          "From the home page choose New → SQL query, keep Sample Database",
+          "Type SELECT * FROM ORDERS LIMIT 50 in the editor and press Ctrl + Enter so the results table appears",
+          "Set the browser to a phone size, 390 × 844",
+          "Close the data-reference sidebar with its X and look at the bottom-left corner of the results footer, left of the gear icon"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Switching the database keeps the previous database's result rows in the results pane and drops the row count",
+      "summary": "The grid still shows the rows (IDs 1 and 2) produced by Sample Database's ORDERS, now under the 'Release operations' database label, and the footer's row count disappears, leaving only the duration ('6ms') - so nothing on screen says those rows are stale or where they came from. Re-running then fails with 'ERROR: relation \"orders\" does not exist', proving the displayed rows cannot come from the selected database. Seen both times I switched databases. (on /question (native SQL editor))",
+      "expected": "Changing the database resets the run state: the old results are cleared (or clearly marked as belonging to the previous database), and the footer keeps telling the truth about what is shown, as the data reference does (it switches to Release operations, whose only table is release_requests).",
+      "actual": "The grid still shows the rows (IDs 1 and 2) produced by Sample Database's ORDERS, now under the 'Release operations' database label, and the footer's row count disappears, leaving only the duration ('6ms') - so nothing on screen says those rows are stale or where they came from. Re-running then fails with 'ERROR: relation \"orders\" does not exist', proving the displayed rows cannot come from the selected database. Seen both times I switched databases.",
+      "reproSteps": [
+        [
+          "Sign in, open New → SQL query, pick 'Sample Database'.",
+          "Type SELECT ID FROM ORDERS LIMIT 2 in the code editor and press Ctrl+Enter (or the Run button). The grid shows the two IDs 1 and 2 and the footer says 'Showing 2 rows'.",
+          "Click the database selector at the top-left of the editor ('Sample Database') and choose 'Release operations'.",
+          "Watch the results pane and the footer, then press Ctrl+Enter again."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Typing a field name that doesn't exist in the current table closes the whole field picker (no \"no results\" message)",
+      "summary": "The whole 'Select...' popover disappears after the second keystroke, the field to map to reverts to 'Select...' with nothing selected, and no message is shown. The only way on is to click the dropdown again. Happened 3 times out of 3 (2x typing the full word, 1x typing 'q' first which matched and kept the popover open — so the close is tied to a search with no match). (on /question (native SQL editor, Variables and parameters panel))",
+      "expected": "The popover stays open and says no field matches, so the person can clear the search or go back to another table.",
+      "actual": "The whole 'Select...' popover disappears after the second keystroke, the field to map to reverts to 'Select...' with nothing selected, and no message is shown. The only way on is to click the dropdown again. Happened 3 times out of 3 (2x typing the full word, 1x typing 'q' first which matched and kept the popover open — so the close is tied to a search with no match).",
+      "reproSteps": [
+        [
+          "Open /question, choose New > SQL query, pick Sample Database.",
+          "Type in the editor: SELECT count(*) FROM ORDERS WHERE {{filter}}",
+          "In the right side panel 'Variables and parameters', open the Variable type dropdown and choose 'Field Filter'.",
+          "In 'Field to map to (required)' click 'Select...' and pick the table Orders in the popover.",
+          "Click the 'Find...' search box at the top of that popover and type 'category' (Orders has no Category column)."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Number variable accepts letters and the run fails with a raw \"For input string: abc\" error",
+      "summary": "The N widget accepts the letters (shows 'N: abc'), the query runs and the result pane shows 'An error occurred in your query' with the raw message: For input string: \"abc\". Nothing says the variable needs a number, and no message appears next to the widget. Seen 2 times out of 2 runs with the same value. (on /question (native SQL editor, Variables and parameters panel))",
+      "expected": "Either the number widget refuses non-numeric text as it is typed, or Run shows a clear message that the 'N' variable must be a number.",
+      "actual": "The N widget accepts the letters (shows 'N: abc'), the query runs and the result pane shows 'An error occurred in your query' with the raw message: For input string: \"abc\". Nothing says the variable needs a number, and no message appears next to the widget. Seen 2 times out of 2 runs with the same value.",
+      "reproSteps": [
+        [
+          "Open /question, New > SQL query, database Sample Database.",
+          "Type in the editor: SELECT count(*) FROM PRODUCTS WHERE ID > {{n}}",
+          "In 'Variables and parameters' set Variable type to 'Number' (default is Text).",
+          "In the 'N' widget above the editor type abc and press Ctrl+Enter (or the Run button)."
+        ]
+      ],
+      "severity": 5
+    },
+    {
+      "name": "Browser Back after running a new SQL query lands on a raw \"Only SELECT statements are allowed\" error and loses the typed query",
+      "summary": "The page shows an error state: \"An error occurred in your query — Only SELECT statements are allowed in a native query.\" with \"Showing 0 rows\", and the SQL editor is gone (only an \"OPEN EDITOR\" link). Clicking OPEN EDITOR brings back an empty editor with the placeholder \"SELECT * FROM TABLE_NAME\" — the query that was typed and run is lost. The error also misdescribes the query: the query the person wrote was a SELECT. (on /question (native SQL editor))",
+      "expected": "Back should return to the previous state of the editor with the query text still in it (or to the previous page), not to an error view, and the typed SELECT must not be lost.",
+      "actual": "The page shows an error state: \"An error occurred in your query — Only SELECT statements are allowed in a native query.\" with \"Showing 0 rows\", and the SQL editor is gone (only an \"OPEN EDITOR\" link). Clicking OPEN EDITOR brings back an empty editor with the placeholder \"SELECT * FROM TABLE_NAME\" — the query that was typed and run is lost. The error also misdescribes the query: the query the person wrote was a SELECT.",
+      "reproSteps": [
+        [
+          "Open / (signed in as eval@momentic.ai).",
+          "Click 'New' in the top bar, then 'SQL query'. The database is already Sample Database.",
+          "Click into the SQL editor and type: SELECT 'agent2-tag' AS tag, COUNT(*) AS n FROM orders",
+          "Press Ctrl+Enter to run it: the result table shows agent2-tag / 18,760 and 'Showing 1 row'.",
+          "Press the browser Back button.",
+          "The page now shows the red error 'An error occurred in your query — Only SELECT statements are allowed in a native query.' and 'Showing 0 rows'.",
+          "Click 'OPEN EDITOR': the editor comes back empty, showing only the placeholder SELECT * FROM TABLE_NAME, so the query is lost."
+        ]
+      ],
+      "severity": 5
+    },
+    {
+      "name": "Keyboard Tab reaches the invisible Save button and shows the false tooltip \"You don't have permission to save this question.\"",
+      "summary": "Tabbing lands on an invisible control (no focus ring anywhere on screen) and a tooltip appears reading \"You don't have permission to save this question.\" - which is untrue, this account can and does save questions (Save is simply unavailable because no table has been picked yet). The same happens on every pass (2 of 2). (on /question/notebook)",
+      "expected": "Tabbing past Settings should skip the Save control while it is not visible/available, or focus a visible, correctly worded control (e.g. a disabled Save with \"Pick your starting data first\"), never an invisible control with a wrong permission message.",
+      "actual": "Tabbing lands on an invisible control (no focus ring anywhere on screen) and a tooltip appears reading \"You don't have permission to save this question.\" - which is untrue, this account can and does save questions (Save is simply unavailable because no table has been picked yet). The same happens on every pass (2 of 2).",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai and open /question/notebook (the 'Pick your starting data' page, no table chosen yet).",
+          "Without clicking anywhere, press Tab repeatedly to walk the header: Toggle sidebar, logo, Search, New, Settings.",
+          "Press Tab once more, just after Settings."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Going to another /question#<query> address in the same tab keeps the previous question and its results on screen",
+      "summary": "The page does not change: it still shows the notebook question \"Count and Sum of Total\" with its filter chips (Total is greater than 100, Discount is not empty) and its results 547 / 66,551.55, while the address bar holds the SQL query B. Only a reload of that same address loads query B (screenshot s48 shows the SQL editor with that statement). (on /question#eyJkYXRhc2V0X3F1ZXJ5Ijp7ImRhdGFiYXNlIjoxLCJsaWIvdHlwZSI6Im1icWwvcXVlcnkiLCJzdGFnZXMiOlt7ImxpYi90eXBlIjoibWJxbC5zdGFnZS9uYXRpdmUiLCJuYXRpdmUiOiJTRUxFQ1QgQ09VTlQoKikgQVMgY250LCBTVU0odG90YWwpIEFTIHN1bV90b3RhbCBGUk9NIG9yZGVycyBXSEVSRSB0b3RhbCA-IDEwMCBBTkQgZGlzY291bnQgSVMgTk9UIE5VTEwifV19LCJkaXNwbGF5IjoidGFibGUiLCJ0eXBlIjoicXVlc3Rpb24iLCJ2aXN1YWxpemF0aW9uX3NldHRpbmdzIjp7fX0=)",
+      "expected": "The editor loads query B (the native SQL query in the address) and its own (empty/prompted) result state, as it does on a reload of the same address.",
+      "actual": "The page does not change: it still shows the notebook question \"Count and Sum of Total\" with its filter chips (Total is greater than 100, Discount is not empty) and its results 547 / 66,551.55, while the address bar holds the SQL query B. Only a reload of that same address loads query B (screenshot s48 shows the SQL editor with that statement).",
+      "reproSteps": [
+        [
+          "Sign in, open /question/notebook, pick Sample Database > Orders, add filter Total is greater than 100, click Visualize, and save nothing: the address is now /question#A (hash A is the notebook query) and the results table is shown.",
+          "In the same tab, go to a different ad-hoc address whose hash holds another query, hash B: /question#eyJkYXRhc2V0X3F1ZXJ5Ijp7ImRhdGFiYXNlIjoxLCJsaWIvdHlwZSI6Im1icWwvcXVlcnkiLCJzdGFnZXMiOlt7ImxpYi90eXBlIjoibWJxbC5zdGFnZS9uYXRpdmUiLCJuYXRpdmUiOiJTRUxFQ1QgQ09VTlQoKikgQVMgY250LCBTVU0odG90YWwpIEFTIHN1bV90b3RhbCBGUk9NIG9yZGVycyBXSEVSRSB0b3RhbCA-IDEwMCBBTkQgZGlzY291bnQgSVMgTk9UIE5VTEwifV19LCJkaXNwbGF5IjoidGFibGUiLCJ0eXBlIjoicXVlc3Rpb24iLCJ2aXN1YWxpemF0aW9uX3NldHRpbmdzIjp7fX0=",
+          "Do not reload; look at the page and at the address.",
+          "Reload the page to see that the address itself is valid."
+        ]
+      ],
+      "severity": 3
     }
   ]
 }

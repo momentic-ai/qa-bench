@@ -398,6 +398,99 @@
         "Look at the blocked-user row and reload the page."
       ],
       "severity": 3
+    },
+    {
+      "name": "Custom avatar update reports success without an image",
+      "summary": "Selecting Use Custom Avatar and clicking Update Avatar while the file field says \"No file chosen\" displays \"Your avatar has been updated.\" while /eval still displays a generated identicon avatar.",
+      "expected": "When Use Custom Avatar is selected with no file chosen and no custom avatar in use, the form should prompt the user to choose an image rather than report that the avatar was updated.",
+      "actual": "The settings page displays \"Your avatar has been updated.\" after submitting with No file chosen, and /eval displays a purple-and-white generated identicon avatar.",
+      "reproSteps": [
+        [
+          "Open User Settings → Profile as eval at a 390 CSS pixel viewport with only the default avatar; delete any existing custom avatar first.",
+          "In Avatar, select Use Custom Avatar and leave the file picker at No file chosen.",
+          "Click Update Avatar and observe the success message. Open /eval and check the avatar."
+        ],
+        [
+          "At 390 CSS pixels wide, open Profile settings as eval and scroll to Avatar.",
+          "If necessary, upload a PNG using Use Custom Avatar and Update Avatar, then click Delete Current Avatar to start with no custom image.",
+          "Select Use Custom Avatar and leave Choose new avatar showing No file chosen.",
+          "Click Update Avatar and scroll to the status banner above Public Profile.",
+          "Open /eval and compare the displayed avatar with the default shown after deletion."
+        ],
+        [
+          "Sign in as eval and open /user/settings",
+          "Scroll down to the Avatar section (\"Choose new avatar\" file input shows \"No file chosen\")",
+          "Click the \"Update Avatar\" button without choosing any file",
+          "Read the green confirmation band at the top and then open /eval to see the avatar"
+        ],
+        [
+          "Sign in at /user/login as eval / momentic-eval-1",
+          "Open /-/admin/users/1/edit",
+          "Scroll down to the Avatar section: \"Choose new avatar\" shows \"No file chosen\" and no file is picked",
+          "Click the \"Update Avatar\" button",
+          "Read the green message at the top of the page you land on (/-/admin/users/1), then go back to /-/admin/users/1/edit and look at the Avatar section"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Avatar editor previews an SVG that the save rejects as not an image",
+      "summary": "A valid SVG renders in the avatar editor with the message that the edited image will be saved as PNG. Clicking Update Avatar instead shows “The uploaded file is not an image.”",
+      "expected": "A file the editor previews and says will be saved as PNG should save, or the editor should identify SVG as unsupported before offering the preview.",
+      "actual": "The editor visibly renders the cyan SVG, then rejects it as not an image on save and retains the previous avatar.",
+      "reproSteps": [
+        [
+          "Open Profile settings as eval and scroll to Avatar.",
+          "With Use Custom Avatar selected, choose a valid 96×96 SVG containing one solid cyan rectangle.",
+          "Observe the cyan preview and the message that the edited image will be saved as PNG.",
+          "Click Update Avatar."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Contribution counter says \"1 contributions in the last 12 months\"",
+      "summary": "The text under the heatmap reads '1 contributions in the last 12 months' — plural form used with the number 1, so the page's own sentence is ungrammatical (and the same string is used for every count). (on /alex?tab=activity)",
+      "expected": "The count sentence should be singular for one contribution: '1 contribution in the last 12 months'.",
+      "actual": "The text under the heatmap reads '1 contributions in the last 12 months' — plural form used with the number 1, so the page's own sentence is ungrammatical (and the same string is used for every count).",
+      "reproSteps": [
+        [
+          "Sign in as eval.",
+          "Open the seeded contributor profile /alex.",
+          "Click the 'Public Activity' tab (or open /alex?tab=activity).",
+          "Read the text under the contribution heatmap: it says '1 contributions in the last 12 months'."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Biography is silently cut to 255 characters but the page says \"Your profile has been updated.\"",
+      "summary": "The save reports success, but only 255 characters are stored: the textarea now ends mid-word (\\\"\"...0123456\\\"\" in the first run, \\\"...-abcd\\\"\" in the second) and the end marker typed (END-AGENT7 / SECOND-END) is gone. Nothing on the page warns that the biography was shortened. Measured: 302 characters typed -> 255 stored; 320 typed -> 255 stored. The /maya profile card shows the same cut text. (on /user/settings)",
+      "expected": "Either the whole biography as typed is stored and shown back everywhere, or the form refuses the too-long text with a message saying what the limit is, so the person knows the end of their text was not kept.",
+      "actual": "The save reports success, but only 255 characters are stored: the textarea now ends mid-word (\\\"\"...0123456\\\"\" in the first run, \\\"...-abcd\\\"\" in the second) and the end marker typed (END-AGENT7 / SECOND-END) is gone. Nothing on the page warns that the biography was shortened. Measured: 302 characters typed -> 255 stored; 320 typed -> 255 stored. The /maya profile card shows the same cut text.",
+      "reproSteps": [
+        [
+          "Sign in as maya (password momentic-eval-1) and open /user/settings (the Profile tab).",
+          "Click into the Biography textarea (it has no character counter and no maxlength) and paste about 300 characters, e.g. \"agent7-second-start abcdefghij-...-SECOND-END\" (the first run used \"agent7-bio-start 0123456789 ... END-AGENT7\").",
+          "Click Update Profile.",
+          "Read the green message \"Your profile has been updated.\", then read the Biography textarea again."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Persian (and German) UI leaves many interface strings untranslated: menu entries, the Hidden comment types panel and most of its checkbox labels stay English",
+      "summary": "Large parts of the settings interface stay in English: the side-menu heading \"User Settings\" and the entries \"Blocked users\", \"Packages\" and \"Webhooks\" (all other entries are Persian), the whole \"Hidden comment types\" panel - its heading, its description \"Comment types checked here will not be shown inside issue pages...\" and 13 of the 14 checkbox labels (Reference, Label, Milestone, Assignee, Branch, Time Tracking, Deadline, Dependency, Lock Status, Review request, Added commits, Project, Issue reference; only \"عنوان\" is translated) - and the link text \"Colorblindness Theme Support\". In the same class of failure, the German interface keeps the settings entry \"Account\" in English while every other entry is German (Profil, Erscheinung, Sicherheit ...). (on /user/settings/appearance)",
+      "expected": "A UI the app itself reports as Persian (footer language selector \"فارسی\", <html lang> and the Persian strings elsewhere) shows its menus and labels in Persian, like the rest of the page.",
+      "actual": "Large parts of the settings interface stay in English: the side-menu heading \"User Settings\" and the entries \"Blocked users\", \"Packages\" and \"Webhooks\" (all other entries are Persian), the whole \"Hidden comment types\" panel - its heading, its description \"Comment types checked here will not be shown inside issue pages...\" and 13 of the 14 checkbox labels (Reference, Label, Milestone, Assignee, Branch, Time Tracking, Deadline, Dependency, Lock Status, Review request, Added commits, Project, Issue reference; only \"عنوان\" is translated) - and the link text \"Colorblindness Theme Support\". In the same class of failure, the German interface keeps the settings entry \"Account\" in English while every other entry is German (Profil, Erscheinung, Sicherheit ...).",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /user/settings/appearance.",
+          "In the Language dropdown choose فارسی (Persian): the page reloads in Persian.",
+          "Read the settings side menu on the left and the \"Hidden comment types\" panel with its checkboxes."
+        ]
+      ],
+      "severity": 1
     }
   ]
 }

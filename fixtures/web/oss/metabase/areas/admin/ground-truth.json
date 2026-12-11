@@ -949,12 +949,22 @@
       "expected": "A whitespace-only name is rejected with understandable validation feedback or saving is disabled, as it is for an empty name.",
       "actual": "Save changes is enabled for three spaces. Clicking it leaves the editor open with blank-looking name and no error, validation or success message.",
       "reproSteps": [
-        "As admin open Table Metadata > Segments > New segment.",
-        "Select Sample Database > Orders and add Total between 100 and 200 filter.",
-        "Enter a unique descriptive segment name and description; Save changes.",
-        "Open the created segment using its name or Actions > Edit Segment.",
-        "Replace name with exactly three spaces and enter a reason for changes (tested: QA blank name validation).",
-        "Click enabled Save changes and inspect the settled page."
+        [
+          "As admin open Table Metadata > Segments > New segment.",
+          "Select Sample Database > Orders and add Total between 100 and 200 filter.",
+          "Enter a unique descriptive segment name and description; Save changes.",
+          "Open the created segment using its name or Actions > Edit Segment.",
+          "Replace name with exactly three spaces and enter a reason for changes (tested: QA blank name validation).",
+          "Click enabled Save changes and inspect the settled page."
+        ],
+        [
+          "Sign in as eval@momentic.ai, open /admin/datamodel/segments and click \"New segment\" (URL /admin/datamodel/segment/create)",
+          "Click \"Select a table\", choose Sample Database -> Orders",
+          "Click \"Add filters to narrow your answer\", pick the field \"agent10-Total Amount\" (the Orders Total field), leave the operator \"Between\", type Min 10 and Max 100, click \"Add filter\"",
+          "Click the \"Name Your Segment\" field and press the space bar three times so the field holds only spaces and looks empty",
+          "Type any text into \"Describe Your Segment\" (e.g. \"agent9 spaces name test\") — \"Save changes\" turns blue and enabled although no name is visible",
+          "Click \"Save changes\": the request POST /api/segment is answered 400, nothing on the page changes and no error message is shown anywhere"
+        ]
       ]
     },
     {
@@ -1780,6 +1790,255 @@
         "Select Query builder only."
       ],
       "severity": 3
+    },
+    {
+      "name": "Spaces-only map name triggers a misleading GeoJSON error",
+      "summary": "With a valid California preview and both region properties selected, entering three spaces as the map name enables Add map. Submitting closes the form and reports “Invalid custom GeoJSON,” even though the field that needs correction is the name.",
+      "expected": "Treat a whitespace-only name as blank and keep the form available for correction.",
+      "actual": "Add map is enabled, then closes the form and displays “Invalid custom GeoJSON.” The list shows “No custom maps yet.”",
+      "reproSteps": [
+        [
+          "As an admin open Settings > Maps and click Add a map.",
+          "Load https://raw.githubusercontent.com/johan/world.geo.json/master/countries/USA/CA.geo.json, select fips as identifier and name as display name, and leave the map name empty.",
+          "Type three spaces in the map name and click Add map."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Logs filter ignores browser Back/Forward URL changes",
+      "summary": "On Admin Tools → Logs, browser Back and Forward change the ?query= URL, but the filter field and the results stay on the previous search. Back keeps the no-match search and its empty results while the URL says (12 DB calls). After a refresh, Forward keeps the (12 DB calls) matches while the URL holds the no-match query.",
+      "expected": "After Back or Forward, the filter field and the log results match the query in the URL, as they do after a refresh.",
+      "actual": "Back: the URL is ?query=%2812+DB+calls%29, but the field shows \"a+b & c#d? 50% café\" and \"Nothing matches your filters.\" After refreshing, (12 DB calls) and its rows appear. Forward: the URL is ?query=a%2Bb+%26+c%23d%3F+50%25+caf%C3%A9, but the field still shows (12 DB calls) and its matching rows.",
+      "reproSteps": [
+        [
+          "Using the saved admin session, open /admin/tools/logs",
+          "Type (12 DB calls) into Filter logs and wait for the matching rows.",
+          "Replace the filter with: a+b & c#d? 50% café. 'Nothing matches your filters.' appears.",
+          "Press browser Back. The URL changes to ?query=%2812+DB+calls%29, but the field and the empty results still show the café query.",
+          "Refresh. The (12 DB calls) filter and its rows come back.",
+          "Press browser Forward. The URL changes to the café query, but the field and the rows still show (12 DB calls)."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Embed wizard still says \"Enable guest embeds to get started\" after enabling",
+      "summary": "After you click Enable and continue in the New embed wizard, the button changes to a checked, disabled \"Enabled\" button, Next becomes active and the preview loads. The text directly above the button still says \"Enable guest embeds to get started.\"",
+      "expected": "Once guest embeds are enabled, the Authentication section stops telling the admin to enable them.",
+      "actual": "\"Enable guest embeds to get started.\" stays above the checked Enabled button while Next is available and the dashboard preview is shown.",
+      "reproSteps": [
+        [
+          "Sign in as the admin eval@momentic.ai using the saved session and open /admin/embedding",
+          "Turn off the Enable guest embeds toggle.",
+          "Click New embed.",
+          "In the Authentication section, click Enable and continue.",
+          "Look at the Authentication section: the button now reads Enabled with a checkmark and Next is active, but the text still says 'Enable guest embeds to get started.'"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Embed wizard and dashboard picker disagree about recent dashboards",
+      "summary": "The New embed sidebar says 'No recent dashboards,' while opening its dashboard picker shows E-commerce Insights under Recents.",
+      "expected": "The sidebar and dashboard picker agree on whether recent dashboards are available.",
+      "actual": "The sidebar displays 'No recent dashboards' ('You haven't visited any dashboards recently'), whereas opening the dashboard picker from that sidebar shows 'E-commerce Insights' under 'Today' in the 'Recents' tab.",
+      "reproSteps": [
+        [
+          "Open Admin → Embedding and click New embed.",
+          "If guest embedding is off, click Agree and enable.",
+          "Keep Dashboard selected and click Next.",
+          "Read the recent-dashboard message in the sidebar, then open the search icon and inspect Recents."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Custom model refresh schedule for February 31 is saved as valid",
+      "summary": "On Model persistence, entering the custom cron `0 9 31 2 ?` and clicking outside the field shows a Saved toast and the message “We will refresh your models at 09:00 AM, on day 31 of the month, only in February.” February 31 never occurs, so models would never refresh.",
+      "expected": "The app should reject a schedule that can never run and keep the previous valid schedule.",
+      "actual": "The schedule is saved, a \"Saved\" toast appears, and the helper text promises refreshes at 09:00 AM on February 31.",
+      "reproSteps": [
+        [
+          "Sign in as an admin (saved session) and open /admin/performance/models",
+          "Make sure Model persistence is Enabled",
+          "In 'Refresh models every…', choose Custom…",
+          "Replace the cron text with `0 9 31 2 ?` and click outside the field",
+          "Look at the toast and the helper text: 'Saved' and 'We will refresh your models at 09:00 AM, on day 31 of the month, only in February'"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Site url description paragraph is repeated twice in the same block",
+      "summary": "The sentence \"This URL is used for things like creating links in emails, auth redirects, and in some embedding scenarios, so changing it could break functionality or get you locked out of this instance.\" appears twice in the Site url block: once right after \"Only change this if you know what you're doing!\" and again as a separate identical paragraph above the \"This has been set by the MB_SITE_URL environment variable.\" line. (on /admin/settings/general)",
+      "expected": "The Site url description should appear once.",
+      "actual": "The sentence \"This URL is used for things like creating links in emails, auth redirects, and in some embedding scenarios, so changing it could break functionality or get you locked out of this instance.\" appears twice in the Site url block: once right after \"Only change this if you know what you're doing!\" and again as a separate identical paragraph above the \"This has been set by the MB_SITE_URL environment variable.\" line.",
+      "reproSteps": [
+        [
+          "Sign in with eval@momentic.ai and open /admin/settings/general",
+          "In the 'App config' card, read the whole 'Site url' block, from its heading down to the environment-variable line"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "\"Find someone\" search treats % and _ as wildcards and lists every person",
+      "summary": "Typing % lists all 3 people (Harbor Admin, Jordan Ellis, Maya Chen) and says '3 people found'; a single _ does the same. The backend call /api/user?query=%25 passes the text unescaped, so % and _ act as SQL LIKE wildcards instead of literal characters in the filter. (on /admin/people)",
+      "expected": "A search for % (a character that does not occur in any name or email) finds no people and shows the 'No results found' empty state, as typing 'zzz' already does.",
+      "actual": "Typing % lists all 3 people (Harbor Admin, Jordan Ellis, Maya Chen) and says '3 people found'; a single _ does the same. The backend call /api/user?query=%25 passes the text unescaped, so % and _ act as SQL LIKE wildcards instead of literal characters in the filter.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai and open /admin/people.",
+          "Click the 'Find someone' search box.",
+          "Type a single % character.",
+          "Wait for the list to update and read the rows and the footer count.",
+          "Also try a single _ character."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Semantic type picker shows a typed, nonexistent choice (\"Currency\") as the field's value although nothing is saved",
+      "summary": "After typing a search text with no matches, the closed Semantic type control displays \\\"Currency\\\" as if it were the field's semantic type, although no save request is sent (no PUT /api/field/48) and after a reload the value is \\\"Entity Name\\\" again — the panel misreports the stored setting with no error. (on /admin/datamodel/database/1/schema/1:PUBLIC/table/1/field/48)",
+      "expected": "A select that could not apply the typed text should keep showing the real value (\\\"Entity Name\\\") and treat the typed text as search text only, or tell the user the choice is invalid; what it displays must be the value that is actually stored.",
+      "actual": "After typing a search text with no matches, the closed Semantic type control displays \\\"Currency\\\" as if it were the field's semantic type, although no save request is sent (no PUT /api/field/48) and after a reload the value is \\\"Entity Name\\\" again — the panel misreports the stored setting with no error.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai / momentic-eval-1, open /admin/datamodel, expand Sample Database, click the table People, then click the field card \"Name\" (address /admin/datamodel/database/1/schema/1:PUBLIC/table/1/field/48).",
+          "In the right-hand Field settings panel note the Semantic type select reads \"Entity Name\".",
+          "Click the Semantic type select and type Currency into its search input.",
+          "The dropdown panel answers \"Didn't find any results\" while the select itself now displays \"Currency\".",
+          "Press Escape (or click elsewhere) to close the dropdown: the select still displays \"Currency\" as the field's semantic type.",
+          "Reload the page: the select is back to \"Entity Name\"; no request was made and nothing was saved."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Unresolvable SSH tunnel host shows a raw Netty exception (\"DefaultConnectFuture[agent11@ssh.example.com/<unresolved>:22]... execute: null\")",
+      "summary": "The red error panel under the form shows the raw internal exception instead of a readable reason: «Metabase tried, but couldn't connect / DefaultConnectFuture[agent11@ssh.example.com/<unresolved>:22]: Failed (UnresolvedAddressException) to execute: null». Below it only two irrelevant hints follow (\"Try using a secure connection (SSL)\", \"Check Metabase user permissions\"). Nothing tells the admin that the SSH tunnel host could not be resolved. With a resolvable SSH host (localhost) the same failure is worded properly (\"Hmm, we couldn't connect to the database / Make sure your Host and Port settings are correct\"), so only the unresolvable-host path leaks the exception. (on /admin/databases/create)",
+      "expected": "A readable message such as \"Could not resolve the SSH tunnel host ssh.example.com\", without a raw Java/Netty exception or a stray \"null\"",
+      "actual": "The red error panel under the form shows the raw internal exception instead of a readable reason: «Metabase tried, but couldn't connect / DefaultConnectFuture[agent11@ssh.example.com/<unresolved>:22]: Failed (UnresolvedAddressException) to execute: null». Below it only two irrelevant hints follow (\"Try using a secure connection (SSL)\", \"Check Metabase user permissions\"). Nothing tells the admin that the SSH tunnel host could not be resolved. With a resolvable SSH host (localhost) the same failure is worded properly (\"Hmm, we couldn't connect to the database / Make sure your Host and Port settings are correct\"), so only the unresolvable-host path leaks the exception.",
+      "reproSteps": [
+        [
+          "Sign in with eval@momentic.ai / momentic-eval-1 and open /admin/databases, then click 'Add database' (form opens with Database type = PostgreSQL)",
+          "In 'Connection string (optional)' type postgresql://agent11:secret@db.example.com:5432/agent11db and press Tab, so Display name, Host, Port, Database name, Username and Password are pre-filled",
+          "Switch 'Use an SSH-tunnel' on",
+          "Fill 'SSH tunnel host' with ssh.example.com, 'SSH tunnel username' with agent11 and 'SSH private key' with any text between '-----BEGIN PRIVATE KEY-----' and '-----END PRIVATE KEY-----'",
+          "Click 'Save' and read the error panel at the bottom of the form"
+        ]
+      ],
+      "severity": 5
+    },
+    {
+      "name": "A long group name with no spaces pushes the Members count and the row menu off the page",
+      "summary": "The table row grows to ~2043px inside the 1280px viewport: the long name runs across (and past) the card edge, and the whole admin page gets a horizontal scrollbar (document scrollWidth 2087). The Members count column and the row's \\\"...\\\" action menu are pushed off the right edge, so the count cannot be read and Edit Name / Remove Group cannot be reached without horizontal scrolling. (on /admin/people/groups)",
+      "expected": "The name wraps or is truncated with an ellipsis inside the group name column, and the Members count and row action menu stay visible at the normal page width.",
+      "actual": "The table row grows to ~2043px inside the 1280px viewport: the long name runs across (and past) the card edge, and the whole admin page gets a horizontal scrollbar (document scrollWidth 2087). The Members count column and the row's \\\"...\\\" action menu are pushed off the right edge, so the count cannot be read and Edit Name / Remove Group cannot be reached without horizontal scrolling.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai / momentic-eval-1 and open /admin/people/groups",
+          "Click \"Create a group\"",
+          "Paste a ~280-character name made of \"agent2-\" followed by many \"a\" characters with no spaces (the field accepts it, no length limit)",
+          "Click \"Add\"",
+          "Look at the new group's row in the list"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Enter with a blank group name submits anyway and shows a generic \"Something went wrong\"",
+      "summary": "Pressing Enter submits the empty name: POST /api/permissions/group returns 400, the console logs \\\"Error creating group\\\", and a modal appears that only says \\\"Something went wrong\\\" with an Ok button. The \\\"Add\\\" button is still greyed out, so this path is inconsistent with the form's own state. (on /admin/people/groups)",
+      "expected": "The blank/whitespace name is refused with a validation message next to the field (as the disabled \\\"Add\\\" button implies), and nothing is sent to the server.",
+      "actual": "Pressing Enter submits the empty name: POST /api/permissions/group returns 400, the console logs \\\"Error creating group\\\", and a modal appears that only says \\\"Something went wrong\\\" with an Ok button. The \\\"Add\\\" button is still greyed out, so this path is inconsistent with the form's own state.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai / momentic-eval-1 and open /admin/people/groups",
+          "Click \"Create a group\"",
+          "Type three spaces into the new group name field (placeholder 'Something like \"Marketing\"')",
+          "Press Enter"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "An over-large \"Minimum query duration\" is rejected with only the word \"Failed\" on the button and no explanation",
+      "summary": "The value is accepted into the field and \\\"Save changes\\\" stays enabled, but PUT /api/cache answers 400 and the only feedback is the button label changing to \\\"Failed\\\" (grey). Nothing says what is wrong, what the maximum allowed value is, or that the old value is still in force; the form stays dirty and the console logs {status: 400}. (on /admin/performance/databases)",
+      "expected": "The page should explain the rejection — for example a message next to \\\"Minimum query duration\\\" saying the value is too large, and the allowed maximum — or refuse the value while typing, so the person knows what to correct and that nothing was saved.",
+      "actual": "The value is accepted into the field and \\\"Save changes\\\" stays enabled, but PUT /api/cache answers 400 and the only feedback is the button label changing to \\\"Failed\\\" (grey). Nothing says what is wrong, what the maximum allowed value is, or that the old value is still in force; the form stays dirty and the console logs {status: 400}.",
+      "reproSteps": [
+        [
+          "Sign in and open /admin/performance/databases (Admin > Performance > Database caching).",
+          "Select the \"Adaptive\" cache invalidation policy.",
+          "Type 999999999999999999999 into \"Minimum query duration\".",
+          "Click \"Save changes\" and read the button and the page."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Sample Database detail page omits the engine name that its own list row shows",
+      "summary": "Under the heading it only reads \\\"Added November 23, 2026\\\" — the engine name is missing, although the Databases list shows \\\"H2\\\" for this same record and the other database's page shows \\\"PostgreSQL Added November 23, 2026\\\". (on /admin/databases/1)",
+      "expected": "The header shows the engine name and the added date, e.g. \\\"H2 Added November 23, 2026\\\" (or \\\"H2 · Added November 23, 2026\\\"), the same way the Release operations page shows \\\"PostgreSQL Added November 23, 2026\\\".",
+      "actual": "Under the heading it only reads \\\"Added November 23, 2026\\\" — the engine name is missing, although the Databases list shows \\\"H2\\\" for this same record and the other database's page shows \\\"PostgreSQL Added November 23, 2026\\\".",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai / momentic-eval-1 and open /admin/databases.",
+          "Note the list row: Sample Database — Engine \"H2\".",
+          "Click the \"Sample Database\" link to open /admin/databases/1 and read the subtitle under the \"Sample Database\" heading.",
+          "Compare with /admin/databases/2 (Release operations), whose subtitle reads \"PostgreSQL Added November 23, 2026\"."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Adding a group in a stale second tab fails with a 500 that the page swallows silently",
+      "summary": "The click sends POST /api/permissions/membership, which answers 500; the console logs the failed request plus an uncaught page error, the tick never appears next to \"Administrators\", the row keeps reading \"Default\", and nothing on the page tells the person anything went wrong — the dropdown just stays as it was. (on /admin/people)",
+      "expected": "Adding a group the person already has either does nothing visible (the app notices the membership exists and shows it ticked, or refreshes the row) or fails with a clear message next to the action; in no case does the request crash with a 500 that is swallowed without a word.",
+      "actual": "The click sends POST /api/permissions/membership, which answers 500; the console logs the failed request plus an uncaught page error, the tick never appears next to \"Administrators\", the row keeps reading \"Default\", and nothing on the page tells the person anything went wrong — the dropdown just stays as it was.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai, open /admin/people, and open a second browser tab on /admin/people as well.",
+          "In the first tab, click the Groups cell of the \"Jordan Ellis / jordan@example.test\" row and click \"Administrators\" in the dropdown: the membership is saved (POST /api/permissions/membership → 200) and the row starts reading \"Admin\".",
+          "Now switch to the second tab, which was loaded before that change and still shows \"Default\" for Jordan Ellis.",
+          "In the second tab click the Groups cell of the Jordan Ellis row (the dropdown shows only \"All Users\" ticked, \"Administrators\" unticked, because the tab is stale) and click \"Administrators\".",
+          "Watch the page and the network: POST /api/permissions/membership → 500, no tick appears, the row still says \"Default\", no error is shown."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "A retired segment's edit page shows no sign that it is retired, and saving changes there leaves the change invisible everywhere",
+      "summary": "The edit page looks like an ordinary live segment: \\\"EDIT YOUR SEGMENT — Make changes to your segment and leave an explanatory note\\\", the saved name/description/filter, \\\"18760 rows\\\", an enabled Save changes. Nothing says the segment is retired. Editing the name and clicking Save changes sends PUT /api/segment/1 which answers 200, the app returns to /admin/datamodel/segments and that page still shows the empty state \\\"Create segments to add them to the Filter dropdown in the query builder\\\" — the change is not visible anywhere in Admin and there is no control to un-retire or even to list retired segments. (on /admin/datamodel/segment/1)",
+      "expected": "The edit page of a retired segment should show that it is retired (a badge or notice) and either refuse the edit or make clear that saving will not bring it back, so that a person can see what happened to their saved change instead of finding the segment missing from the list.",
+      "actual": "The edit page looks like an ordinary live segment: \\\"EDIT YOUR SEGMENT — Make changes to your segment and leave an explanatory note\\\", the saved name/description/filter, \\\"18760 rows\\\", an enabled Save changes. Nothing says the segment is retired. Editing the name and clicking Save changes sends PUT /api/segment/1 which answers 200, the app returns to /admin/datamodel/segments and that page still shows the empty state \\\"Create segments to add them to the Filter dropdown in the query builder\\\" — the change is not visible anywhere in Admin and there is no control to un-retire or even to list retired segments.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai and open /admin/datamodel/segments",
+          "Create a segment: \"New segment\", table Sample Database -> Orders, add the filter Total <= 999999, name it, add a description, \"Save changes\" (in this hunt it is the segment at /admin/datamodel/segment/1 named \"agent9-orders-below-999999x2\")",
+          "In the segments list open the row's \"...\" menu and choose \"Retire Segment\", then \"Retire\": the list now shows the empty state \"Create segments to add them to the Filter dropdown in the query builder\"",
+          "Open the retired segment's edit page by its address: /admin/datamodel/segment/1",
+          "Change the name (e.g. append \"z\") and type a note in \"REASON FOR CHANGES\", then click \"Save changes\"",
+          "Land back on /admin/datamodel/segments: the list is still empty and shows no trace of the segment that was just saved"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "\"Add a new map\" dialog is wider than the phone screen, so its labels and fields are cut off",
+      "summary": "The dialog is wider than the 390px screen and is clipped on its right side: the labels read \"Which property specifies the region's identifier?\"/'… display nam', the URL field's hint is cut to \"Like https://my-mb-server.com/maps/my…\", and the fields extend past the right screen edge. There is no close (X) button in the dialog header; only the Cancel button at the bottom can dismiss it. (on /admin/settings/maps)",
+      "expected": "The dialog fits the phone width: every label, hint and input fully visible and usable, with a way to close the dialog.",
+      "actual": "The dialog is wider than the 390px screen and is clipped on its right side: the labels read \"Which property specifies the region's identifier?\"/'… display nam', the URL field's hint is cut to \"Like https://my-mb-server.com/maps/my…\", and the fields extend past the right screen edge. There is no close (X) button in the dialog header; only the Cancel button at the bottom can dismiss it.",
+      "reproSteps": [
+        [
+          "Sign in as eval@momentic.ai / momentic-eval-1 and set the tab to 390 × 844 (phone).",
+          "Open /admin/settings/maps and scroll to the Custom maps section.",
+          "Click 'Add a map'.",
+          "Look at the 'Add a new map' dialog: its labels, the GeoJSON URL placeholder and the input fields are cut off at the right screen edge."
+        ]
+      ],
+      "severity": 1
     }
   ]
 }

@@ -253,6 +253,85 @@
         "As the second user, open Notifications and check whether the private repository's name and issue title are still shown; click the entry."
       ],
       "severity": 3
+    },
+    {
+      "name": "After signing out, Back shows the signed-in notifications page with the notification titles",
+      "summary": "The browser goes back to /notifications?q=pinned and renders the whole signed-in notifications page again: the notification row \"eval/harbor-handbook #8 agent3-notif-alpha\" with its time, the Unread/Read tab bar, the notification bell and the eval avatar in the top bar. The session is really gone — clicking the notification row then redirects to /user/login — but the notification content is shown as if still signed in (seen 2 times: once via ?q=read after signing out of eval, once via ?q=pinned). (on /notifications?q=pinned)",
+      "expected": "After signing out, pressing Back must not show the signed-in notifications page: the browser should land on the sign-in page (or a page with no notification titles, no bell and no avatar).",
+      "actual": "The browser goes back to /notifications?q=pinned and renders the whole signed-in notifications page again: the notification row \"eval/harbor-handbook #8 agent3-notif-alpha\" with its time, the Unread/Read tab bar, the notification bell and the eval avatar in the top bar. The session is really gone — clicking the notification row then redirects to /user/login — but the notification content is shown as if still signed in (seen 2 times: once via ?q=read after signing out of eval, once via ?q=pinned).",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1.",
+          "Open /notifications?q=pinned (a notification is listed, e.g. 'eval/harbor-handbook #8 agent3-notif-alpha').",
+          "Click the avatar in the top-right corner, then click 'Sign Out'. The home page with a Sign In button is shown.",
+          "Press the browser's Back button."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Read notifications are not ordered newest-first: a 2-minute-old row sits below 6-minute-old rows",
+      "summary": "The Read list is not in newest-first order: 'eval/harbor-handbook #9 agent4-maya-notif check' (2 minutes ago) is listed below 'eval/harbor-handbook #8 agent3-notif-alpha' and 'eval/harbor-handbook #7 agent4-notif-two check' (both 6 minutes ago), and '#1' (2 minutes ago) sits below the 6-minute-old '#8'. Both rows involved carry no pin, so pinning does not explain it. The exact stored times are #8 15:03:52, #1 15:07:31, #7 15:03:25, #9 15:07:06, #6 15:03:13 — not descending. The Unread list of the same account is strictly newest-first, so the two lists disagree. (on /notifications?q=read)",
+      "expected": "Rows are listed newest first, as in the Unread view, so the row at the top is the most recent event.",
+      "actual": "The Read list is not in newest-first order: 'eval/harbor-handbook #9 agent4-maya-notif check' (2 minutes ago) is listed below 'eval/harbor-handbook #8 agent3-notif-alpha' and 'eval/harbor-handbook #7 agent4-notif-two check' (both 6 minutes ago), and '#1' (2 minutes ago) sits below the 6-minute-old '#8'. Both rows involved carry no pin, so pinning does not explain it. The exact stored times are #8 15:03:52, #1 15:07:31, #7 15:03:25, #9 15:07:06, #6 15:03:13 — not descending. The Unread list of the same account is strictly newest-first, so the two lists disagree.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1.",
+          "Open /notifications?q=read (the 'Read' tab).",
+          "Read the relative times on the right of the rows from top to bottom: 5 minutes ago, 1 minute ago, 6 minutes ago, 2 minutes ago, 6 minutes ago.",
+          "Note that the rows showing '2 minutes ago' ('eval/harbor-handbook #9 agent4-maya-notif check' and '#1 Expand the onboarding checklist') come below rows showing '6 minutes ago' ('#8 agent3-notif-alpha', '#7 agent4-notif-two check'), and that #7 and #9 carry no pin icon.",
+          "Reload the page: the same order comes back."
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "After Back the Watching Filter still shows the previous filter and re-applies it, hiding the repos that match the search",
+      "summary": "After Back the address is ?q=harbor&sort=recentupdate and the unfiltered result is listed, but the Filter menu still shows the \"Private\" radio selected. Choosing \"Not Archived\" then sends ?q=harbor&archived=0&private=1&sort=recentupdate and the page shows \"No matching results found.\" even though eval/harbor-handbook is not archived and matches \"harbor\". The stale filter left behind by Back is silently re-applied, so a filter the person never chose this time changes the result. (on /notifications/watching)",
+      "expected": "After Back the Filter control should match the address (no filter), and choosing \"Not Archived\" should send ?q=harbor&archived=0 and list eval/harbor-handbook.",
+      "actual": "After Back the address is ?q=harbor&sort=recentupdate and the unfiltered result is listed, but the Filter menu still shows the \"Private\" radio selected. Choosing \"Not Archived\" then sends ?q=harbor&archived=0&private=1&sort=recentupdate and the page shows \"No matching results found.\" even though eval/harbor-handbook is not archived and matches \"harbor\". The stale filter left behind by Back is silently re-applied, so a filter the person never chose this time changes the result.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /notifications/watching",
+          "Type harbor in 'Search repos...' and press Enter (address becomes ?q=harbor&sort=recentupdate, eval/harbor-handbook is listed)",
+          "Open the Filter menu and choose Private (address becomes ?q=harbor&private=1..., list says 'No matching results found.')",
+          "Press the browser Back button (address returns to ?q=harbor&sort=recentupdate and eval/harbor-handbook is listed again)",
+          "Open the Filter menu: the 'Private' radio is still selected even though the address has no private parameter and the list is unfiltered",
+          "Choose 'Not Archived': the address becomes ?q=harbor&archived=0&private=1&sort=recentupdate and the page shows 'No matching results found.'"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Pinning a notification from its row also marks it as read (unread badge drops, row leaves the Unread tab)",
+      "summary": "The pin also marks the notification as read: right after the click the bell badge and the \\\"Unread\\\" tab count both disappear (1 → none), the row is gone from /notifications?q=unread (\\\"No unread notifications.\\\") and appears under /notifications?q=read. The unread state is silently lost and unpinning does not bring it back. Seen on the row of eval/harbor-handbook #4 and of eval/harbor-handbook #1. (on /notifications)",
+      "expected": "Pinning only pins: the notification keeps its unread state, the bell and \\\"Unread\\\" tab count stay 1 and the row stays in the Unread tab, with a pinned marker.",
+      "actual": "The pin also marks the notification as read: right after the click the bell badge and the \\\"Unread\\\" tab count both disappear (1 → none), the row is gone from /notifications?q=unread (\\\"No unread notifications.\\\") and appears under /notifications?q=read. The unread state is silently lost and unpinning does not bring it back. Seen on the row of eval/harbor-handbook #4 and of eval/harbor-handbook #1.",
+      "reproSteps": [
+        [
+          "Sign in as alex / momentic-contributor-1 (the same happens on eval).",
+          "Open /notifications?q=unread — there is 1 unread notification (eval/harbor-handbook #4 \"Review the release ownership proposal\"); the bell badge and the \"Unread\" tab both show 1.",
+          "Hover that row so its two icons appear and click the pin icon (\"Pin notification\").",
+          "Look at the bell and the \"Unread\" tab badge, then open /notifications?q=read and /notifications?q=unread.",
+          "Repeat with a second notification: on /notifications?q=read hover eval/harbor-handbook #1 and click \"Mark as unread\" (badge goes back to 1), then on the list hover it and click \"Pin notification\"."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Going Back to the notification list after opening a notification shows the old unread state and count",
+      "summary": "The list comes back with the earlier state: the Unread tab still shows the old count and the notification just opened is still listed as unread (screenshot: \\\"Unread 1\\\" with eval/harbor-handbook #14 still in the list, after that row had been opened and marked read). Reloading the page corrects it (#14 disappears, count drops). Seen twice: with #15 (Unread stayed 2) and with #14 (Unread stayed 1). (on /notifications)",
+      "expected": "The notification list comes back with the current state: the notification that was just opened is no longer in the Unread list and the Unread count / bell badge match it (0 unread for that item).",
+      "actual": "The list comes back with the earlier state: the Unread tab still shows the old count and the notification just opened is still listed as unread (screenshot: \\\"Unread 1\\\" with eval/harbor-handbook #14 still in the list, after that row had been opened and marked read). Reloading the page corrects it (#14 disappears, count drops). Seen twice: with #15 (Unread stayed 2) and with #14 (Unread stayed 1).",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /notifications with at least one unread notification (e.g. an issue opened in eval/harbor-handbook by another user).",
+          "Note the Unread tab count and the notification rows.",
+          "Click a notification row (e.g. eval/harbor-handbook #14 \"agent2-round2-a\"); the app opens the issue, and the navbar bell badge goes to 0, i.e. that notification is now read.",
+          "Press the browser Back button to return to /notifications."
+        ]
+      ],
+      "severity": 3
     }
   ]
 }

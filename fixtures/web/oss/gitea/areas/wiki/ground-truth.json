@@ -517,6 +517,162 @@
         "Click the rendered Home.md link. Observe that it opens Home instead of the Home.md page. Opening Home.md from the Pages list shows the correct content."
       ],
       "severity": 3
+    },
+    {
+      "name": "Scheme-relative (//host) Markdown link in Wiki is rewritten as a wiki page path and opens Pages",
+      "summary": "A Wiki Markdown link to a scheme-relative URL (//host/eval/harbor-handbook/wiki/Home) gets rendered with href /eval/harbor-handbook/wiki/gitea.eval.momentic.ai/eval/harbor-handbook/wiki/Home. The host is treated as part of a page name, so clicking the link opens the Wiki Pages list instead of Home.",
+      "expected": "The link should resolve to /eval/harbor-handbook/wiki/Home and open the existing Home page.",
+      "actual": "The rendered href was /eval/harbor-handbook/wiki/gitea.eval.momentic.ai/eval/harbor-handbook/wiki/Home. Clicking it went to /eval/harbor-handbook/wiki/?action=_pages, the Pages list, even though Home exists there.",
+      "reproSteps": [
+        [
+          "Signed in as eval (saved session), open /eval/harbor-handbook/wiki?action=_new (the Home page exists).",
+          "Title: 'Proto Test Z9'. Content: [Protocol Home](//gitea.eval.momentic.ai/eval/harbor-handbook/wiki/Home). Click Save Page.",
+          "Click the Protocol Home link in the rendered article.",
+          "Observe: the browser lands on the Wiki Pages list (?action=_pages), not on Home."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Wiki Bold toolbar inserts literal asterisks across paragraphs",
+      "summary": "Selecting two paragraphs together and clicking the Bold toolbar button leaves both paragraphs in regular type and displays stray double asterisks in Preview. The rendered preview check confirmed both literal markers.",
+      "expected": "Both selected paragraphs render in bold with the paragraph break preserved.",
+      "actual": "Preview shows “**First selected paragraph” and “Second selected paragraph**” in regular type.",
+      "reproSteps": [
+        [
+          "As eval, open a disposable Wiki page for editing in the default editor.",
+          "Replace its body with “First selected paragraph”, a blank line, and “Second selected paragraph”.",
+          "Select all text in the body, click the Bold (B) toolbar button, then click Preview."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "An old Wiki delete confirmation removes a replacement page",
+      "summary": "After eval deletes the original and creates an unrelated page with the same title, Alex’s still-open confirmation deletes the replacement.",
+      "expected": "The old confirmation must not delete a page created after it opened. The replacement should require a new confirmation.",
+      "actual": "Clicking Yes removes the new kelp supply inventory page. A full-page check found no warning that the target changed, and refreshing the replacement's URL opened the Pages list.",
+      "reproSteps": [
+        [
+          "Create Collaboration-Kelp with body ‘Unsaved kelp draft.’ as Alex.",
+          "Click Delete Page, but leave the confirmation open.",
+          "As eval, delete Collaboration-Kelp and verify it is absent from the Pages list.",
+          "As eval, use New Page to create Collaboration-Kelp with body ‘New unrelated kelp supply inventory.’ Verify it opens.",
+          "Return to Alex’s original confirmation, click Yes, then refresh eval’s page."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Wiki page filter misses titles with repeated spaces when searching the displayed text",
+      "summary": "I saved a Wiki page titled \"NameQB Space   Deck\", with three spaces between Space and Deck. Every place the title appears shows \"NameQB Space Deck\" with one space. Typing \"Space Deck\" in the Page dropdown filter shows \"No results found.\" Typing \"Space   Deck\" with three spaces finds the page.",
+      "expected": "Typing the page title as it appears on screen (\"Space Deck\") in Filter page finds the page.",
+      "actual": "The filter shows \"No results found.\" for \"Space Deck\". It only lists NameQB Space Deck (and the reporter's NameQA Space Deck) when you type the hidden three spaces.",
+      "reproSteps": [
+        [
+          "Signed in with the saved admin session, open /eval/harbor-handbook/wiki/?action=_new",
+          "Enter the title 'NameQB Space   Deck', with three spaces between Space and Deck, then click Save Page.",
+          "On /eval/harbor-handbook/wiki/NameQB-Space---Deck, open the Page dropdown. It shows 'NameQB Space Deck' with one space.",
+          "Type 'Space Deck' in Filter page. Result: 'No results found.'",
+          "Replace it with 'Space   Deck' (three spaces). Result: the page is listed."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Page filter box empties itself when ArrowDown is pressed, but the list stays filtered",
+      "summary": "The filter box empties and shows its 'Filter page...' placeholder again, but the list stays filtered to the two 'beta' matches, so ~20 pages are hidden with no visible filter. After Escape and reopening the dropdown the box is still empty while the list is still filtered; only typing a character and deleting it brings all pages back. (on /eval/harbor-handbook/wiki/Filt-alpha.-)",
+      "expected": "The typed query stays visible in the filter box while the list is filtered by it (or the box and the list always agree), so the user can see which filter is applied and clear it.",
+      "actual": "The filter box empties and shows its 'Filter page...' placeholder again, but the list stays filtered to the two 'beta' matches, so ~20 pages are hidden with no visible filter. After Escape and reopening the dropdown the box is still empty while the list is still filtered; only typing a character and deleting it brings all pages back.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/wiki/Filt-alpha.-",
+          "Click the 'Page: Filt-alpha' dropdown button at the top left of the wiki page",
+          "Type 'beta' into the 'Filter page...' box: the list correctly narrows to 'Filt-beta' and 'RenBeta'",
+          "Press the Down arrow key once",
+          "Look at the filter box and at the list",
+          "Also press Escape, then click 'Page: ...' again to reopen the dropdown"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Table of Contents shows raw HTML tags instead of the heading's text",
+      "summary": "The heading body renders \\\"bold heading\\\" in bold, but the Table of Contents entry shows the markup literally: <b>bold heading</b> (the tags are escaped and displayed to the reader). (on /eval/harbor-handbook/wiki/Md-agent6.-)",
+      "expected": "The Table of Contents entry shows the heading's readable text (\\\"bold heading\\\"), the same text the heading itself renders.",
+      "actual": "The heading body renders \\\"bold heading\\\" in bold, but the Table of Contents entry shows the markup literally: <b>bold heading</b> (the tags are escaped and displayed to the reader).",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/wiki",
+          "Click \"New Page\", type the page title \"Md-agent6\", and switch the editor to the plain Markdown one with the \"Use the legacy editor instead\" button (or press the \"Revert to simple textarea\" button if the toolbar editor opens)",
+          "In the page content type a heading that contains inline HTML: ## <b>bold heading</b>",
+          "Click \"Save Page\" and look at the \"Table of Contents\" panel on the right of the rendered page"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "Wiki page content that starts with a --- line renders as a completely empty page",
+      "summary": "The page body renders completely empty: no horizontal rule and no \"Footer text\" paragraph appear. The Preview tab shows nothing at all, and on the saved wiki page of _Footer the content card is blank (and the footer strip drawn at the bottom of every other wiki page is blank too). The same text without the leading --- renders normally. (on /eval/harbor-handbook/wiki/_Footer)",
+      "expected": "The page should show a horizontal rule followed by the paragraph \"Footer text: maintained by agent3. See the wiki index.\" (as it does when the same text is placed after a paragraph instead of at the very top).",
+      "actual": "The page body renders completely empty: no horizontal rule and no \"Footer text\" paragraph appear. The Preview tab shows nothing at all, and on the saved wiki page of _Footer the content card is blank (and the footer strip drawn at the bottom of every other wiki page is blank too). The same text without the leading --- renders normally.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/wiki?action=_new",
+          "Set the page title to _Footer",
+          "In the content editor type exactly: a line with only --- then an empty line then the paragraph 'Footer text: maintained by agent3. See [the wiki index](/eval/harbor-handbook/wiki).'",
+          "Click \"Preview\": the preview area is blank",
+          "Click \"Save Page\" and look at the saved page: the content card is empty and the footer strip at the bottom of other wiki pages (e.g. /eval/harbor-handbook/wiki/md-agent3-plain.-) is an empty box"
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "A note made only of spaces creates a revision with a blank message",
+      "summary": "The commit is created with an empty Message: the newest row of 'Wiki Page Revisions' shows a blank Message cell, while a save with an untouched (empty) note gets the automatic message 'Update agent6-mobile-renamed'. The history ends up with a revision whose message is whitespace only, so the page's history no longer says anything about that change. (on /eval/harbor-handbook/wiki/agent6-mobile-renamed.-?action=_revision)",
+      "expected": "A note made only of spaces is treated like an empty note: the commit gets the automatic message (e.g. 'Update agent6-mobile-renamed') instead of a blank one.",
+      "actual": "The commit is created with an empty Message: the newest row of 'Wiki Page Revisions' shows a blank Message cell, while a save with an untouched (empty) note gets the automatic message 'Update agent6-mobile-renamed'. The history ends up with a revision whose message is whitespace only, so the page's history no longer says anything about that change.",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1 and open /eval/harbor-handbook/wiki/agent6-mobile-renamed.-?action=_edit (any page you own)",
+          "Change the content to 'h1 rev three (spaces-only note)'",
+          "Type five spaces into the 'Write a note about this page update (optional).' field",
+          "Click 'Save Page'",
+          "Open /eval/harbor-handbook/wiki/agent6-mobile-renamed.-?action=_revision and read the Message column of the newest commit"
+        ]
+      ],
+      "severity": 1
+    },
+    {
+      "name": "A wiki page re-created after deletion inherits the deleted page's revision history and count (5 commits, including the delete commit)",
+      "summary": "The new page's header badge and the revision history page say \"5\" / \"5 Commits\", listing the whole life of the deleted page: \"Add recyc-14\" (the original), \"Update recyc-14\", \"Update recyc-14\", \"Delete page \\\"recyc-14.-\\\"\" and the new \"Add recyc-14\". The re-created page contains only the new content, yet it inherits the deleted page's revisions — including the deletion commit — and the count is 5 for a page that was just created, directly contradicting the delete dialog's \"cannot be undone\". (on /eval/harbor-handbook/wiki/recyc-14.-?action=_revision)",
+      "expected": "A page created again under a name whose earlier page was deleted should start with a fresh history: 1 revision (\"Add recyc-14\") and one commit, matching the \"Deleting the wiki page … cannot be undone\" promise — or, if old history is kept deliberately, the deleted page's revisions should not be presented as the new page's own revisions/count.",
+      "actual": "The new page's header badge and the revision history page say \"5\" / \"5 Commits\", listing the whole life of the deleted page: \"Add recyc-14\" (the original), \"Update recyc-14\", \"Update recyc-14\", \"Delete page \\\"recyc-14.-\\\"\" and the new \"Add recyc-14\". The re-created page contains only the new content, yet it inherits the deleted page's revisions — including the deletion commit — and the count is 5 for a page that was just created, directly contradicting the delete dialog's \"cannot be undone\".",
+      "reproSteps": [
+        [
+          "Sign in as eval / momentic-eval-1, open /eval/harbor-handbook/wiki?action=_new, enter the page title \"recyc-14\", put \"Content A for recycle test\" in the body and click \"Save Page\".",
+          "Edit the page twice, changing the body to \"Content B for recycle test\" and then \"Content C for recycle test\", saving each time (the page now shows the revision badge \"3\").",
+          "On the page click the red \"Delete Page\" button, then \"Yes\" in the \"Deleting the wiki page \"recyc-14\" cannot be undone. Continue?\" dialog (the app returns to the wiki Home page).",
+          "Open /eval/harbor-handbook/wiki?action=_new again, use exactly the same title \"recyc-14\", put \"Content D for recycle test\" in the body and click \"Save Page\".",
+          "Look at the revision badge next to the page name and click it to open the revision history."
+        ]
+      ],
+      "severity": 3
+    },
+    {
+      "name": "Deleting a page that another tab already deleted fails with a 500 error and no message to the user",
+      "summary": "The request POST /eval/harbor-handbook/wiki/agent8-stale.-?action=_delete answers 500 Internal Server Error (console: \"Failed to load resource: the server responded with a status of 500\"), the dialog just closes, and the stale page view stays exactly as it was — the page body \"stale tab test content\" and the Delete Page button are still shown with no error message, although the page no longer exists. Clicking Delete Page → Yes again in the same tab gives the same 500 and the same silent result. (on /eval/harbor-handbook/wiki/agent8-stale.-)",
+      "expected": "Either the delete is detected as already done and the tab tells the user the page was deleted (e.g. \"page does not exist\" and a way back to the wiki), or at worst it reports that the deletion failed. It must not fail with a server error and no message.",
+      "actual": "The request POST /eval/harbor-handbook/wiki/agent8-stale.-?action=_delete answers 500 Internal Server Error (console: \"Failed to load resource: the server responded with a status of 500\"), the dialog just closes, and the stale page view stays exactly as it was — the page body \"stale tab test content\" and the Delete Page button are still shown with no error message, although the page no longer exists. Clicking Delete Page → Yes again in the same tab gives the same 500 and the same silent result.",
+      "reproSteps": [
+        [
+          "Sign in as eval and create a wiki page named \"agent8-stale\" with the body \"stale tab test content\" (New Page on /eval/harbor-handbook/wiki).",
+          "Open /eval/harbor-handbook/wiki/agent8-stale.- in two browser tabs (tab A and tab B).",
+          "In tab A click the red \"Delete Page\" button and \"Yes\" in the dialog; the page is deleted and tab A goes back to the wiki Home page.",
+          "Switch to tab B, which still shows the page, click its red \"Delete Page\" button and \"Yes\" in the dialog."
+        ]
+      ],
+      "severity": 3
     }
   ]
 }
