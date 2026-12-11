@@ -37,6 +37,10 @@ export class MoAgent implements EvalAgent {
     // Evals score findings only, so Mo skips the flow observer's test-case recording and its cost.
     const startArgs = ["start", message, "--no-test-cases"];
     if (this.context.effort) startArgs.push("--effort", this.context.effort);
+    // The eval org must have the remoteExecution setting; the workflow creates it with one.
+    if (process.env.QA_BENCH_REMOTE_EXECUTION === "true") {
+      startArgs.push("--remote-execution");
+    }
     if (this.context.maxConcurrentSubAgents !== undefined) {
       startArgs.push(
         "--max-concurrency",
