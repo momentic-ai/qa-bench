@@ -1,5 +1,5 @@
 // Copied next to e2e.config.ts in the agent's workspace, which imports it.
-import { anthropic } from "@ai-sdk/anthropic";
+import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { openai } from "@ai-sdk/openai";
 import { wrapLanguageModel } from "ai";
@@ -40,7 +40,14 @@ export function meteredModel({ provider, id }: E2EModel, journal: string) {
   const endpoint = process.env.GOOGLE_GEMINI_BASE_URL;
   const providers = {
     openai,
-    anthropic,
+    // Claude Code uses the gateway's CLI endpoint. The AI SDK appends /messages itself.
+    anthropic: createAnthropic({
+      baseURL:
+        process.env.ANTHROPIC_BASE_URL ===
+        "https://ai-gateway.vercel.sh/claude-code"
+          ? "https://ai-gateway.vercel.sh/v1"
+          : undefined,
+    }),
     google: createGoogleGenerativeAI({
       apiKey: process.env.GEMINI_API_KEY,
       // agy adds the API version to the endpoint, the Google SDK expects it here.

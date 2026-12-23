@@ -77,12 +77,18 @@ pnpm build-template --cpu 4 --memory 8
 | -------------------------------------- | ----------------------------------------------------------------- |
 | `E2B_API_KEY`                          | All runs                                                          |
 | `OPENAI_API_KEY`                       | Grading unless `GRADING_API_KEY` is set, and Codex                |
-| `ANTHROPIC_API_KEY`                    | Claude Code                                                       |
+| `VERCEL_AI_GATEWAY_KEY`                | Claude Code and its e2e explorer through Vercel AI Gateway        |
+| `ANTHROPIC_API_KEY`                    | Direct Claude access when `VERCEL_AI_GATEWAY_KEY` is unset        |
 | `GEMINI_API_KEY`                       | Antigravity, including its e2e explorer                           |
 | `BROWSERBASE_API_KEY`                  | Codex, Claude Code and Antigravity unless using `--browser local` |
 | `MOMENTIC_API_KEY`                     | Mo, unless signed in with `qa login`                              |
 | `DEVIN_ORGANIZATION_ID`, `DEVIN_TOKEN` | Devin ([setup](src/agents/devin/README.md))                       |
 | `BROWSER_USE_API_KEY`                  | Browser Use                                                       |
+
+All three Claude Code drivers prefer `VERCEL_AI_GATEWAY_KEY` when both keys
+are set. A gateway error never retries against a direct Anthropic account.
+Each Claude run records `inferenceProvider` in `duration.json` as
+`vercel-ai-gateway` or `anthropic-direct`. Grading uses separate credentials.
 
 To grade through an OpenAI-compatible Responses proxy, set `GRADING_BASE_URL`
 (for example, `https://gateway.example/v1`). Use `GRADING_API_KEY` for its bearer
