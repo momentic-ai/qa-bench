@@ -267,8 +267,7 @@ export class ClaudeAgent extends CodingAgent {
           ...setup.env,
           PATH: setup.env?.PATH ?? process.env.PATH,
           HOME: process.env.HOME,
-          ANTHROPIC_API_KEY: this.modelEnv.ANTHROPIC_API_KEY,
-          ANTHROPIC_BASE_URL: this.modelEnv.ANTHROPIC_BASE_URL,
+          ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
           CLAUDE_CONFIG_DIR: configDirectory,
           ...(this.shellSandbox.length ? { CODEX_HOME: codexHome } : {}),
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
@@ -505,27 +504,13 @@ export function claudeAgent(
   preventCheating = false,
   recordBugs = false,
 ): EvalAgentDefinition {
-  const gatewayKey = process.env.VERCEL_AI_GATEWAY_KEY;
-  const definition = ClaudeAgent.definition(
+  return ClaudeAgent.definition(
     browser,
     browserTool,
     model,
     preventCheating,
     recordBugs,
-    gatewayKey
-      ? {
-          ANTHROPIC_API_KEY: gatewayKey,
-          ANTHROPIC_BASE_URL: "https://ai-gateway.vercel.sh/claude-code",
-        }
-      : { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY },
   );
-  return {
-    ...definition,
-    config: {
-      ...definition.config,
-      inferenceProvider: gatewayKey ? "vercel-ai-gateway" : "anthropic-direct",
-    },
-  };
 }
 
 /**
